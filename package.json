@@ -1,0 +1,29 @@
+{
+  "name": "exploding-jackals",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,yellow \"npm run dev -w @jackals/api\" \"npm run dev -w @jackals/web\"",
+    "test": "npm run test -w @jackals/engine && npm run test -w @jackals/api",
+    "typecheck": "npm run typecheck -w @jackals/engine && npm run typecheck -w @jackals/api && npm run typecheck -w @jackals/web",
+    "lint": "eslint . && npm run lint -w @jackals/web",
+    "build": "npm run build -w @jackals/api && npm run build -w @jackals/web",
+    "seed": "node --env-file-if-exists=.env --import tsx apps/api/src/seed-cli.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0"
+  }
+}

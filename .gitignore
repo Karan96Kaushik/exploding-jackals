@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.aws-sam/
+.env
+.env.local
+apps/web/.env.local
+*.tsbuildinfo
+.DS_Store
+supabase/.temp/
+supabase/.branches/
+coverage/
+.vite/
+samconfig.toml
+env.json

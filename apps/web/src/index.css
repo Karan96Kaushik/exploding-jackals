@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", "ui-rounded", "Gill Sans", sans-serif;
+  --font-sans: "Nunito", "ui-sans-serif", sans-serif;
+  --color-ink: #24180f;
+  --color-paper: #f8ecd4;
+  --color-sand: #f3d7a1;
+  --color-tawny: #e39b3a;
+  --color-rust: #d4532b;
+  --color-dusk: #3b2a22;
+  --color-jackal: #c9842a;
+  --color-kitten: #ff8f7a;
+  --color-leaf: #7dce5a;
+  --color-sea: #1f8f8a;
+  --color-grape: #6c4ce2;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(circle at 8% 0%, rgb(255 196 122 / 70%), transparent 32%),
+    radial-gradient(circle at 100% 8%, rgb(255 143 122 / 45%), transparent 28%),
+    radial-gradient(circle at 80% 100%, rgb(31 143 138 / 18%), transparent 32%),
+    var(--color-paper);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.play-card {
+  position: relative;
+  display: flex;
+  width: 6.7rem;
+  height: 9.4rem;
+  flex-direction: column;
+  overflow: hidden;
+  border: 3px solid var(--color-ink);
+  border-radius: 0.95rem;
+  background: #fffaf1;
+  box-shadow: 4px 4px 0 var(--color-ink);
+  text-align: left;
+}
+
+.play-card img {
+  display: block;
+  width: 100%;
+  height: 62%;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--card, var(--color-sand)) 78%, white);
+}
+
+.play-card .title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.35rem 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.play-card.selected {
+  transform: translateY(-0.85rem);
+  outline: 3px solid var(--color-tawny);
+  outline-offset: 2px;
+}
+
+.play-card:disabled {
+  cursor: default;
+}
+
+.play-card.mini {
+  width: 4.4rem;
+  height: 6.2rem;
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+
+.card-back {
+  display: grid;
+  width: 6.7rem;
+  height: 9.4rem;
+  place-items: center;
+  border: 3px solid var(--color-ink);
+  border-radius: 0.95rem;
+  background:
+    radial-gradient(circle at 50% 42%, #f0c27a 0 22%, transparent 23%),
+    repeating-linear-gradient(135deg, #c9842a 0 10px, #a8651c 10px 20px);
+  box-shadow: 4px 4px 0 var(--color-ink);
+  color: var(--color-ink);
+}
+
+.table-cloth {
+  background:
+    radial-gradient(circle at 50% 40%, rgb(255 250 241 / 80%), transparent 62%),
+    linear-gradient(#f6e2b8, #efd3a0);
+  border: 3px solid var(--color-ink);
+  border-radius: 1.6rem;
+  box-shadow: 6px 6px 0 var(--color-ink);
+}
+
+.stamp {
+  animation: pop 0.35s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: rotate(-8deg) scale(1.15);
+  }
+  to {
+    transform: rotate(-6deg) scale(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .play-card {
+    width: 5.3rem;
+    height: 7.5rem;
+  }
+
+  .card-back {
+    width: 5.3rem;
+    height: 7.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp,
+  .play-card {
+    animation: none;
+    transition: none;
+  }
+}

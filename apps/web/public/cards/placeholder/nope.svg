@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150">
+    <rect x="28" y="36" width="144" height="78" rx="16" fill="#ff8f7a" stroke="#24180f" stroke-width="6" transform="rotate(-8 100 75)"/>
+    <text x="100" y="86" text-anchor="middle" font-family="Nunito, sans-serif" font-size="36" font-weight="800" fill="#24180f" transform="rotate(-8 100 75)">NOPE</text>
+  </svg>
