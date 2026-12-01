@@ -102,23 +102,27 @@ export function Table({
   const canPlay = yourTurn && pub.phase.type === "play" && reading.valid && (!reading.needsTarget || targetId);
   const nopeCard = hand.find((card) => card.type === "nope");
 
+  const showCode = view.room.id !== "computer" && view.room.code.length > 0;
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-3 py-3 md:px-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <Logo compact />
-        <div className="flex items-center gap-4">
-          <span className="display text-xl tracking-[0.18em]">{view.room.code}</span>
+    <div className="table-screen">
+      <header className="table-header">
+        <span className="table-logo">
+          <Logo compact />
+        </span>
+        <div className="table-header-actions">
+          {showCode ? <span className="room-code display">{view.room.code}</span> : null}
           <AboutDialog />
         </div>
       </header>
-      {note ? <p className="mt-2 text-center text-sm font-extrabold">{note}</p> : null}
+      {note ? <p className="table-note">{note}</p> : null}
 
-      <div className="mt-3 grid flex-1 gap-3 md:grid-cols-[220px_minmax(0,1fr)_250px]">
-        <aside className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
+      <div className="table-body">
+        <aside className="table-seats">
           {pub.players.map((player, index) => (
             <div
               key={player.id}
-              className={`min-w-40 rounded-2xl border-[3px] border-ink px-3 py-2 ${player.id === pub.currentPlayerId && player.alive ? "bg-sand" : "bg-white/70"} ${player.alive ? "" : "opacity-50"}`}
+              className={`seat-chip rounded-2xl border-[3px] border-ink px-3 py-2 ${player.id === pub.currentPlayerId && player.alive ? "bg-sand" : "bg-white/70"} ${player.alive ? "" : "opacity-50"}`}
             >
               <div className="flex items-center gap-2">
                 <span
@@ -146,14 +150,16 @@ export function Table({
           ))}
         </aside>
 
-        <section className="table-cloth flex flex-col items-center justify-center gap-4 px-3 py-6">
-          <Prompt
-            view={view}
-            nopeLeft={nopeLeft}
-            yourTurn={Boolean(yourTurn)}
-            currentName={current?.name ?? "Someone"}
-          />
-          <div className="flex items-end gap-6">
+        <section className="table-cloth table-felt">
+          <div className="table-prompt">
+            <Prompt
+              view={view}
+              nopeLeft={nopeLeft}
+              yourTurn={Boolean(yourTurn)}
+              currentName={current?.name ?? "Someone"}
+            />
+          </div>
+          <div className="table-piles">
             <DrawPile
               count={pub.deckCount}
               disabled={!yourTurn || pub.phase.type !== "play" || busy}
@@ -164,13 +170,11 @@ export function Table({
                 <CardFace type={topDiscard.type} />
               </button>
             ) : (
-              <div className="grid h-[9.4rem] w-[6.7rem] place-items-center rounded-[0.95rem] border-[3px] border-dashed border-ink/40 text-sm font-bold text-ink/50">
-                Discard
-              </div>
+              <div className="discard-slot">Discard</div>
             )}
           </div>
           {pub.phase.type === "nope" ? (
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="table-nope-cards">
               {pub.phase.cards.map((card) => (
                 <CardFace key={card.id} type={card.type} compact />
               ))}
@@ -213,95 +217,87 @@ export function Table({
           ) : null}
         </section>
 
-        <aside className="hidden rounded-3xl border-[3px] border-ink bg-white/75 p-3 md:block">
+        <aside className="table-log">
+          <h2>Table talk</h2>
           <Log entries={pub.log} />
         </aside>
-      </div>
 
-      <div className="mt-3 md:hidden">
-        <details className="rounded-2xl border-[3px] border-ink bg-white/80 px-3 py-2">
-          <summary className="cursor-pointer font-extrabold">Table talk</summary>
-          <Log entries={pub.log} />
-        </details>
-      </div>
+        {error ? <p className="table-error rounded-2xl bg-kitten px-3 py-2 text-sm font-bold">{error}</p> : null}
 
-      {error ? <p className="mt-3 rounded-2xl bg-kitten px-3 py-2 text-sm font-bold">{error}</p> : null}
-
-      <section className="sticky bottom-0 mt-3 rounded-3xl border-[3px] border-ink bg-paper/95 p-3 backdrop-blur">
-        <p className="mb-2 text-sm font-bold" aria-live="polite">
-          {pub.phase.type === "play" && yourTurn ? reading.label : you?.alive ? "Your hand" : "You exploded. Watch the rest of the pack."}
-        </p>
-        <div className="flex gap-2 overflow-x-auto px-1 pb-2 pt-5">
-          {hand.length === 0 ? <p className="text-sm text-ink/60">No cards in hand.</p> : null}
-          {hand.map((card) => (
-            <CardFace
-              key={card.id}
-              type={card.type}
-              selected={selected.includes(card.id)}
-              disabled={
-                busy ||
-                !(
-                  (pub.phase.type === "play" && yourTurn) ||
-                  (pub.phase.type === "favor" && pub.phase.targetId === view.you.id)
-                )
-              }
-              onClick={() => {
-                if (pub.phase.type === "favor" && pub.phase.targetId === view.you.id) {
-                  onAct({ type: "give", cardId: card.id });
-                  return;
+        <section className="table-hand">
+          <div className="hand-toolbar">
+            <p className="hand-label" aria-live="polite">
+              {pub.phase.type === "play" && yourTurn ? reading.label : you?.alive ? "Your hand" : "You exploded. Watch the rest of the pack."}
+            </p>
+            <div className="hand-actions">
+              {yourTurn && pub.phase.type === "play" && reading.needsTarget
+                ? others.map((player) => (
+                    <Button key={player.id} type="button" size="sm" variant={targetId === player.id ? "default" : "sand"} onClick={() => setTargetId(player.id)}>
+                      {player.name}
+                    </Button>
+                  ))
+                : null}
+              {yourTurn && pub.phase.type === "play" && reading.needsNamedCard && targetId
+                ? CARD_TYPES.filter((type) => type !== "exploding_kitten").map((type) => (
+                    <Button key={type} type="button" size="sm" variant="sand" disabled={busy} onClick={() => play(type)}>
+                      {cardName(type)}
+                    </Button>
+                  ))
+                : null}
+              {yourTurn && pub.phase.type === "play" && !reading.needsNamedCard ? (
+                <Button type="button" disabled={!canPlay || busy} onClick={() => play()}>
+                  Play
+                </Button>
+              ) : null}
+              {yourTurn && pub.phase.type === "play" ? (
+                <Button type="button" variant="rust" disabled={busy} onClick={() => onAct({ type: "draw" })}>
+                  Draw
+                </Button>
+              ) : null}
+              {pub.phase.type === "nope" && you?.alive && nopeCard ? (
+                <Button type="button" variant="nope" size="lg" disabled={busy} onClick={() => onAct({ type: "nope", cardId: nopeCard.id })}>
+                  Nope
+                </Button>
+              ) : null}
+              {pub.phase.type === "game_over" && host ? (
+                <>
+                  <Button type="button" disabled={busy} onClick={onRematch}>
+                    Rematch
+                  </Button>
+                  <Button type="button" variant="sand" disabled={busy} onClick={onLobby}>
+                    Back to the den
+                  </Button>
+                </>
+              ) : null}
+              {pub.phase.type === "game_over" && !host ? <p className="self-center text-sm font-bold">Waiting for the host.</p> : null}
+            </div>
+          </div>
+          <div className="hand-row">
+            {hand.length === 0 ? <p className="text-sm text-ink/60">No cards in hand.</p> : null}
+            {hand.map((card) => (
+              <CardFace
+                key={card.id}
+                type={card.type}
+                selected={selected.includes(card.id)}
+                disabled={
+                  busy ||
+                  !(
+                    (pub.phase.type === "play" && yourTurn) ||
+                    (pub.phase.type === "favor" && pub.phase.targetId === view.you.id)
+                  )
                 }
-                toggle(card.id);
-              }}
-            />
-          ))}
-        </div>
-        {yourTurn && pub.phase.type === "play" && reading.needsTarget ? (
-          <div className="mb-2 flex flex-wrap gap-2">
-            {others.map((player) => (
-              <Button key={player.id} type="button" size="sm" variant={targetId === player.id ? "default" : "sand"} onClick={() => setTargetId(player.id)}>
-                {player.name}
-              </Button>
+                onClick={() => {
+                  if (pub.phase.type === "favor" && pub.phase.targetId === view.you.id) {
+                    onAct({ type: "give", cardId: card.id });
+                    return;
+                  }
+                  toggle(card.id);
+                }}
+              />
             ))}
           </div>
-        ) : null}
-        {yourTurn && pub.phase.type === "play" && reading.needsNamedCard && targetId ? (
-          <div className="mb-2 flex flex-wrap gap-2">
-            {CARD_TYPES.filter((type) => type !== "exploding_kitten").map((type) => (
-              <Button key={type} type="button" size="sm" variant="sand" disabled={busy} onClick={() => play(type)}>
-                {cardName(type)}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          {yourTurn && pub.phase.type === "play" && !reading.needsNamedCard ? (
-            <Button type="button" disabled={!canPlay || busy} onClick={() => play()}>
-              Play
-            </Button>
-          ) : null}
-          {yourTurn && pub.phase.type === "play" ? (
-            <Button type="button" variant="rust" disabled={busy} onClick={() => onAct({ type: "draw" })}>
-              Draw
-            </Button>
-          ) : null}
-          {pub.phase.type === "nope" && you?.alive && nopeCard ? (
-            <Button type="button" variant="nope" size="lg" disabled={busy} onClick={() => onAct({ type: "nope", cardId: nopeCard.id })}>
-              Nope
-            </Button>
-          ) : null}
-          {pub.phase.type === "game_over" && host ? (
-            <>
-              <Button type="button" disabled={busy} onClick={onRematch}>
-                Rematch
-              </Button>
-              <Button type="button" variant="sand" disabled={busy} onClick={onLobby}>
-                Back to the den
-              </Button>
-            </>
-          ) : null}
-          {pub.phase.type === "game_over" && !host ? <p className="self-center text-sm font-bold">Waiting for the host.</p> : null}
-        </div>
-      </section>
+        </section>
+      </div>
 
       <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
         <DialogContent title="Discard pile">
@@ -363,7 +359,7 @@ function Prompt({
   if (phase.type === "nope") {
     return (
       <div className="text-center">
-        <p className="stamp display inline-block -rotate-6 rounded-xl border-[3px] border-ink bg-kitten px-3 py-1 text-3xl">Nope?</p>
+        <p className="nope-stamp stamp display inline-block -rotate-6 rounded-xl border-[3px] border-ink bg-kitten px-3 py-1">Nope?</p>
         <p className="mt-2 font-bold">{phase.summary}</p>
         <p className="text-sm font-extrabold">{Math.ceil(nopeLeft / 1000)}s to answer</p>
       </div>

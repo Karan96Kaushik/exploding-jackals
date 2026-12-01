@@ -48,6 +48,7 @@ input {
   display: flex;
   width: 6.7rem;
   height: 9.4rem;
+  flex: 0 0 auto;
   flex-direction: column;
   overflow: hidden;
   border: 3px solid var(--color-ink);
@@ -114,6 +115,7 @@ input {
   display: grid;
   width: 6.7rem;
   height: 9.4rem;
+  flex: 0 0 auto;
   place-items: center;
   overflow: hidden;
   border: 3px solid var(--color-ink);
@@ -165,16 +167,363 @@ input {
   }
 }
 
-@media (max-width: 640px) {
-  .play-card {
-    width: 5.3rem;
-    height: 7.5rem;
+.table-screen {
+  box-sizing: border-box;
+  display: flex;
+  width: min(100%, 72rem);
+  min-height: 100dvh;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-inline: auto;
+  padding: 0.75rem;
+}
+
+.table-header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.table-logo {
+  min-width: 0;
+}
+
+.table-logo .display {
+  font-size: 1.15rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.table-header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.room-code {
+  font-size: 1.25rem;
+  letter-spacing: 0.18em;
+}
+
+.table-note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.table-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.table-seats {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.seat-chip {
+  min-width: 10rem;
+  flex: 0 0 auto;
+}
+
+.table-felt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 0.75rem 1.25rem;
+}
+
+.table-piles,
+.table-nope-cards {
+  display: flex;
+  max-width: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.75rem;
+  overflow-x: auto;
+}
+
+.table-piles > *,
+.table-nope-cards > * {
+  flex: 0 0 auto;
+}
+
+.table-piles > button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.discard-slot {
+  display: grid;
+  width: 6.7rem;
+  height: 9.4rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 3px dashed color-mix(in srgb, var(--color-ink) 40%, transparent);
+  border-radius: 0.95rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--color-ink) 50%, transparent);
+}
+
+.table-log {
+  max-height: 6.25rem;
+  overflow: auto;
+  border: 3px solid var(--color-ink);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 82%);
+  padding: 0.55rem 0.75rem 0.7rem;
+}
+
+.table-log h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.table-log ol {
+  margin-top: 0.35rem;
+}
+
+.table-hand {
+  display: flex;
+  flex-direction: column;
+  border: 3px solid var(--color-ink);
+  border-radius: 1.5rem;
+  background: rgb(248 236 212 / 96%);
+  padding: 0.75rem;
+}
+
+.hand-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.hand-label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.hand-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hand-row {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 1rem 0.15rem 0.4rem;
+}
+
+.nope-stamp {
+  margin: 0;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+@media (max-width: 700px) {
+  .table-screen {
+    gap: 0.4rem;
+    padding: 0.45rem;
   }
 
-  .card-back {
-    width: 5.3rem;
-    height: 7.5rem;
-    border-radius: 0.9rem;
+  .table-felt {
+    gap: 0.4rem;
+    padding: 0.55rem 0.55rem 0.7rem;
+  }
+
+  .table-log {
+    max-height: 4.3rem;
+  }
+
+  .table-hand {
+    padding: 0.45rem 0.5rem 0.55rem;
+  }
+
+  .hand-row {
+    padding-top: 0.55rem;
+  }
+
+  .nope-stamp {
+    font-size: 1.35rem;
+  }
+
+  .play-card {
+    width: 4.8rem;
+    height: 6.75rem;
+  }
+
+  .play-card.mini {
+    width: 3.4rem;
+    height: 4.8rem;
+  }
+
+  .card-back,
+  .discard-slot {
+    width: 4.8rem;
+    height: 6.75rem;
+    border-radius: 0.85rem;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .table-screen {
+    height: 100dvh;
+    min-height: 0;
+    gap: 0.4rem;
+    overflow: hidden;
+    padding: 0.45rem 0.6rem;
+  }
+
+  .table-logo .display {
+    font-size: 1.05rem;
+  }
+
+  .table-body {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "seats hand"
+      "felt hand"
+      "log hand";
+    align-items: stretch;
+  }
+
+  .table-seats {
+    grid-area: seats;
+  }
+
+  .table-felt {
+    grid-area: felt;
+    display: grid;
+    min-height: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    overflow: hidden;
+    padding: 0.4rem;
+  }
+
+  .table-piles {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .table-nope-cards {
+    display: none;
+  }
+
+  .table-prompt {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .table-log {
+    grid-area: log;
+    max-height: 4.5rem;
+  }
+
+  .table-hand {
+    grid-area: hand;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .play-card,
+  .card-back,
+  .discard-slot {
+    width: 4.6rem;
+    height: 6.5rem;
+  }
+
+  .play-card.mini {
+    width: 3.6rem;
+    height: 5rem;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 640px) {
+  .table-screen {
+    padding-inline: 1.25rem;
+  }
+
+  .table-logo .display {
+    font-size: 1.875rem;
+  }
+
+  .table-body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 220px minmax(0, 1fr) 250px;
+    grid-template-areas:
+      "seats felt log"
+      "hand hand hand";
+  }
+
+  .table-hand {
+    grid-area: hand;
+  }
+
+  .table-seats {
+    grid-area: seats;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .seat-chip {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .table-felt {
+    grid-area: felt;
+    justify-content: center;
+  }
+
+  .table-log {
+    grid-area: log;
+    max-height: none;
+    overflow: visible;
+    border-radius: 1.5rem;
+    padding: 0.85rem;
+  }
+
+  .table-hand {
+    position: sticky;
+    bottom: 0.75rem;
+  }
+
+  .play-card {
+    width: 6.7rem;
+    height: 9.4rem;
+  }
+
+  .card-back,
+  .discard-slot {
+    width: 6.7rem;
+    height: 9.4rem;
   }
 }
 
