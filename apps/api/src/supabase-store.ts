@@ -193,7 +193,16 @@ export class SupabaseStore implements Store {
       },
       p_expected_version: expectedVersion,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw databaseFailure(error);
     return Number(data);
   }
+}
+
+function databaseFailure(error: { message: string; details?: string | null; code?: string }): Error {
+  const message = error.message.trim();
+  const details = error.details?.trim() ?? "";
+  const text = details && details !== message ? `${message} ${details}` : message;
+  const failure = new Error(text || "Database request failed.");
+  if (error.code) Object.assign(failure, { code: error.code });
+  return failure;
 }

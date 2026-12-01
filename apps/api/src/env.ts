@@ -8,6 +8,23 @@ export interface Env {
   port: number;
 }
 
+/** SSM parameter name holding the service role key. Used when the key itself cannot be set as a Lambda env var (CloudFormation rejects ssm-secure there). Never log the value. */
+export async function resolveServiceRoleKey(source: NodeJS.ProcessEnv): Promise<string> {
+  const direct = source.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
+  if (direct) return direct;
+  const name = source.SUPABASE_SERVICE_ROLE_KEY_SSM?.trim() ?? "";
+  if (!name) return "";
+  const { GetParameterCommand, SSMClient } = await import("@aws-sdk/client-ssm");
+  const client = new SSMClient({});
+  const out = await client.send(new GetParameterCommand({ Name: name, WithDecryption: true }));
+  return out.Parameter?.Value?.trim() ?? "";
+}
+
+export async function loadEnv(source: NodeJS.ProcessEnv): Promise<Env> {
+  const supabaseServiceRoleKey = await resolveServiceRoleKey(source);
+  return readEnv({ ...source, SUPABASE_SERVICE_ROLE_KEY: supabaseServiceRoleKey });
+}
+
 export function readEnv(source: NodeJS.ProcessEnv): Env {
   const dataStore = source.DATA_STORE === "memory" ? "memory" : "supabase";
   const allowDevAuth = source.ALLOW_DEV_AUTH === "true";

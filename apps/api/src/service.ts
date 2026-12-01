@@ -69,10 +69,14 @@ export class GameService {
       try {
         await this.store.insertRoom(room);
         return this.present(room, user);
-      } catch {
-        // Room code collided. Draw another.
+      } catch (error) {
+        if (isRoomCodeConflict(error)) continue;
+        const message = publicInsertError(error);
+        console.error("createRoom failed:", message);
+        throw new HttpError(500, message);
       }
     }
+    console.error("createRoom failed: room code conflict");
     throw new HttpError(500, "Could not deal a room code. Try again.");
   }
 
@@ -284,6 +288,25 @@ export function cleanName(input: string): string {
     throw new HttpError(400, "That display name has characters we can't put on a card.");
   }
   return name;
+}
+
+function isRoomCodeConflict(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : "";
+  if (message === "That room code is taken.") return true;
+  const code = typeof error === "object" && error && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+  if (/rooms_code_key/.test(message) || /Key \(code\)=/.test(message)) return true;
+  return code === "23505" && /duplicate key value violates unique constraint/.test(message) && /code/i.test(message);
+}
+
+function publicInsertError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : "";
+  const redacted = raw
+    .replace(/bearer\s+\S+/gi, "bearer [redacted]")
+    .replace(/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[redacted]")
+    .replace(/\b(sb_secret|sb_publishable|service_role)_[A-Za-z0-9._-]+\b/gi, "[redacted]");
+  const message = redacted.replace(/\s+/g, " ").trim();
+  if (!message) return "Could not open a room.";
+  return message.length > 400 ? `${message.slice(0, 400)}…` : message;
 }
 
 function sweep(state: GameState, now: number, rng: Rng): GameState {

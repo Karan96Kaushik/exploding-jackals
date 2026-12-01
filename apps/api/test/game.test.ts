@@ -1,10 +1,34 @@
 import { DECK_RECIPE, FULL_DECK_SIZE, mulberry32, type Card, type CardType, type GameState } from "@jackals/engine";
-import { describe, expect, it } from "vitest";
-import { readEnv } from "../src/env.ts";
+import { describe, expect, it, vi } from "vitest";
+import { loadEnv, readEnv } from "../src/env.ts";
+
+type SsmCall = { Name?: string; WithDecryption?: boolean };
+
+vi.mock("@aws-sdk/client-ssm", () => {
+  const calls: SsmCall[] = [];
+  (globalThis as { __ssmCalls?: SsmCall[] }).__ssmCalls = calls;
+  class GetParameterCommand {
+    input: SsmCall;
+    constructor(input: SsmCall) {
+      this.input = input;
+    }
+  }
+  class SSMClient {
+    send(command: GetParameterCommand) {
+      calls.push(command.input);
+      return Promise.resolve({ Parameter: { Value: "  from-ssm  " } });
+    }
+  }
+  return { GetParameterCommand, SSMClient };
+});
+
+function ssmCalls(): SsmCall[] {
+  return (globalThis as { __ssmCalls?: SsmCall[] }).__ssmCalls ?? [];
+}
 import { buildAuthenticator, createApp, type HttpRequest } from "../src/http.ts";
 import { MemoryStore } from "../src/memory-store.ts";
 import { GameService } from "../src/service.ts";
-import type { PlayerView, User } from "../src/model.ts";
+import type { PlayerView, RoomRecord, Store, User } from "../src/model.ts";
 
 function zones(state: GameState): Card[] {
   const cards: Card[] = [
@@ -77,6 +101,17 @@ async function call(
 
 function userOf(seat: { userId: string; displayName: string }): User {
   return { id: seat.userId, displayName: seat.displayName };
+}
+
+function serviceWith(onInsert: (attempt: number) => void): GameService {
+  let attempt = 0;
+  const store = {
+    async insertRoom(_room: RoomRecord) {
+      attempt += 1;
+      onInsert(attempt);
+    },
+  } as Store;
+  return new GameService(store, { now: () => 0, rng: () => 0, nopeWindowMs: 0, allowDevAuth: false });
 }
 
 describe("rooms and secrecy", () => {
@@ -195,6 +230,95 @@ describe("rooms and secrecy", () => {
     expect(rematch.game?.private.hand).toHaveLength(8);
     expect(rematch.game?.public.phase.type).toBe("play");
     await expect(again.service.rematch(other, room.room.code)).rejects.toThrow(/host/);
+  });
+
+  it("keeps dev auth off unless ALLOW_DEV_AUTH is true", async () => {
+    ssmCalls().length = 0;
+    const direct = await loadEnv({
+      DATA_STORE: "supabase",
+      SUPABASE_URL: "http://example.test",
+      SUPABASE_SERVICE_ROLE_KEY: "direct-key",
+      SUPABASE_SERVICE_ROLE_KEY_SSM: "/amplify/shared/d39wubvkwqyv0x/SupabaseServiceRoleKey",
+    });
+    expect(direct.supabaseServiceRoleKey).toBe("direct-key");
+    expect(direct.allowDevAuth).toBe(false);
+    expect(ssmCalls()).toEqual([]);
+
+    const fromSsm = await loadEnv({
+      DATA_STORE: "supabase",
+      SUPABASE_URL: "http://example.test",
+      SUPABASE_SERVICE_ROLE_KEY_SSM: "/amplify/shared/d39wubvkwqyv0x/SupabaseServiceRoleKey",
+    });
+    expect(fromSsm.supabaseServiceRoleKey).toBe("from-ssm");
+    expect(fromSsm.allowDevAuth).toBe(false);
+    expect(ssmCalls()).toEqual([
+      { Name: "/amplify/shared/d39wubvkwqyv0x/SupabaseServiceRoleKey", WithDecryption: true },
+    ]);
+
+    const enabled = await loadEnv({
+      DATA_STORE: "memory",
+      ALLOW_DEV_AUTH: "true",
+    });
+    expect(enabled.allowDevAuth).toBe(true);
+    await expect(loadEnv({ DATA_STORE: "supabase", SUPABASE_URL: "http://example.test" })).rejects.toThrow(
+      /SUPABASE_SERVICE_ROLE_KEY/,
+    );
+  });
+
+  it("retries opening a den only when the room code collides", async () => {
+    const user = { id: crypto.randomUUID(), displayName: "Ada" };
+    let calls = 0;
+    const colliding = serviceWith((attempt) => {
+      calls = attempt;
+      if (attempt < 3) throw new Error("That room code is taken.");
+    });
+    const opened = await colliding.createRoom(user);
+    expect(opened.room.code).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/);
+    expect(calls).toBe(3);
+
+    let uniqueCalls = 0;
+    const unique = serviceWith(() => {
+      uniqueCalls += 1;
+      if (uniqueCalls === 1) {
+        throw Object.assign(new Error('duplicate key value violates unique constraint "rooms_code_key"'), {
+          code: "23505",
+        });
+      }
+    });
+    await expect(unique.createRoom(user)).resolves.toMatchObject({ you: { id: user.id } });
+    expect(uniqueCalls).toBe(2);
+
+    let otherCalls = 0;
+    const otherUnique = serviceWith(() => {
+      otherCalls += 1;
+      throw Object.assign(new Error('duplicate key value violates unique constraint "room_players_pkey"'), {
+        code: "23505",
+      });
+    });
+    await expect(otherUnique.createRoom(user)).rejects.toThrow(/room_players_pkey/);
+    expect(otherCalls).toBe(1);
+  });
+
+  it("surfaces the real insert error when opening a den fails", async () => {
+    const user = { id: crypto.randomUUID(), displayName: "Ada" };
+    const logged: unknown[][] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      logged.push(args);
+    });
+    let calls = 0;
+    const service = serviceWith(() => {
+      calls += 1;
+      throw new Error(
+        "operator does not exist: integer ->> unknown bearer eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature",
+      );
+    });
+    await expect(service.createRoom(user)).rejects.toThrow(
+      /operator does not exist: integer ->> unknown bearer \[redacted\]/,
+    );
+    expect(calls).toBe(1);
+    expect(logged.some((line) => line.join(" ").includes("operator does not exist"))).toBe(true);
+    expect(logged.some((line) => line.join(" ").includes("eyJ"))).toBe(false);
+    spy.mockRestore();
   });
 
   it("hides dev login when dev auth is off", async () => {

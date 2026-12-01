@@ -1,15 +1,31 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Exploding Jackals game API. One Lambda behind HTTP API.
+Description: Exploding Jackals game API. One Lambda behind HTTP API. The Supabase service role key is an SSM parameter name on the function, read at runtime, and is never a template value.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    arch: "HttpApi -> Lambda nodejs22.x -> SSM SecureString -> Supabase"
+    must:
+      - "Service role key, anon JWT, and access tokens stay out of this template and every VITE_ variable."
+      - "Lambda environment stores the SSM parameter name only. CloudFormation rejects an ssm-secure dynamic reference in Lambda environment variables."
+      - "Runtime is nodejs22.x because supabase-js 2.x requires a native WebSocket."
+      - "IAM allows ssm:GetParameter and ssm:GetParameters on that parameter ARN, and kms:Decrypt only via ssm.ap-south-1.amazonaws.com."
+      - "ALLOW_DEV_AUTH defaults to false."
+    ref:
+      - "README.md"
 
 Parameters:
   SupabaseUrl:
     Type: String
-    Description: Supabase project URL
-  SupabaseServiceRoleKey:
+    Description: Supabase project URL. Not a secret.
+  SupabaseServiceRoleKeySsm:
     Type: String
-    NoEcho: true
-    Description: Supabase service role key. Server only.
+    Default: "/amplify/shared/d39wubvkwqyv0x/SupabaseServiceRoleKey"
+    AllowedPattern: "^/.+"
+    ConstraintDescription: Must be an SSM parameter name beginning with /.
+    Description: SSM parameter name that holds the Supabase service role key. Not the key.
   AllowedOrigin:
     Type: String
     Default: "*"
@@ -26,7 +42,7 @@ Parameters:
 
 Globals:
   Function:
-    Runtime: nodejs20.x
+    Runtime: nodejs22.x
     Architectures:
       - x86_64
     Timeout: 15
@@ -40,6 +56,15 @@ Resources:
 
   GameFunction:
     Type: AWS::Serverless::Function
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: "Reads the service role key with SSM GetParameter at runtime. An ssm-secure dynamic reference in the Lambda environment was rejected by CloudFormation."
+        must:
+          - "Runtime nodejs22.x"
+          - "Environment has SUPABASE_SERVICE_ROLE_KEY_SSM and not the key value"
+          - "ssm:GetParameter and ssm:GetParameters are limited to this parameter ARN"
+          - "kms:Decrypt is allowed only when kms:ViaService is ssm.ap-south-1.amazonaws.com"
+        mutable: change-with-constraints
     Properties:
       FunctionName: !Sub "${AWS::StackName}-game"
       CodeUri: ../apps/api/dist/
@@ -48,10 +73,25 @@ Resources:
         Variables:
           DATA_STORE: supabase
           SUPABASE_URL: !Ref SupabaseUrl
-          SUPABASE_SERVICE_ROLE_KEY: !Ref SupabaseServiceRoleKey
+          SUPABASE_SERVICE_ROLE_KEY_SSM: !Ref SupabaseServiceRoleKeySsm
           ALLOWED_ORIGIN: !Ref AllowedOrigin
           NOPE_WINDOW_MS: !Ref NopeWindowMs
           ALLOW_DEV_AUTH: !Ref AllowDevAuth
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ssm:GetParameter
+                - ssm:GetParameters
+              Resource: !Sub
+                - "arn:${AWS::Partition}:ssm:ap-south-1:${AWS::AccountId}:parameter${SupabaseServiceRoleKeySsm}"
+                - SupabaseServiceRoleKeySsm: !Ref SupabaseServiceRoleKeySsm
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  kms:ViaService: ssm.ap-south-1.amazonaws.com
       Events:
         Proxy:
           Type: HttpApi

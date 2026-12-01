@@ -99,7 +99,7 @@ supabase db push
 
 Or paste `supabase/migrations/20261130120000_init.sql` into the SQL editor.
 
-You need the project URL, the anon key (browser), and the service role key (Lambda only).
+You need the project URL and the anon key (browser). Store the service role key in SSM Parameter Store. The Lambda reads that parameter at runtime. Do not put the key in this template, a `VITE_` variable, or the repo.
 
 ### 2. Lambda
 
@@ -112,10 +112,12 @@ sam deploy --guided
 
 Parameters:
 
+The function runtime is `nodejs22.x`. `supabase-js` 2.x needs the native WebSocket that Node 20 does not provide.
+
 | Parameter | Value |
 | --- | --- |
 | `SupabaseUrl` | `https://YOUR_REF.supabase.co` |
-| `SupabaseServiceRoleKey` | service role key |
+| `SupabaseServiceRoleKeySsm` | SSM parameter name, default `/amplify/shared/d39wubvkwqyv0x/SupabaseServiceRoleKey`. This is the name, not the key. |
 | `AllowedOrigin` | your Amplify origin, for example `https://main.xxxx.amplifyapp.com` |
 | `NopeWindowMs` | `8000` |
 | `AllowDevAuth` | `false` |
@@ -164,7 +166,8 @@ Set `AllowedOrigin` on the Lambda to that exact Amplify origin and redeploy if y
 | `VITE_CARD_ART` | Amplify / web env | no | `placeholder` or `full` |
 | `DATA_STORE` | Lambda / API `.env` | no | `supabase` in production, `memory` for the demo |
 | `SUPABASE_URL` | Lambda | no | Same project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Lambda | **yes** | Bypasses RLS. Never ship it to the browser. |
+| `SUPABASE_SERVICE_ROLE_KEY_SSM` | Lambda | no | SSM parameter name. The function calls `ssm:GetParameter` with decryption. Production name is `/amplify/shared/d39wubvkwqyv0x/SupabaseServiceRoleKey`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | local API, or Lambda only when set | **yes** | Direct key. Wins over the SSM name. Never a CloudFormation parameter, a `VITE_` variable, or a committed value. |
 | `ALLOWED_ORIGIN` | Lambda | no | CORS origin |
 | `NOPE_WINDOW_MS` | Lambda | no | How long a Nope can be played |
 | `ALLOW_DEV_AUTH` | Lambda | no | Must be `false` in production |

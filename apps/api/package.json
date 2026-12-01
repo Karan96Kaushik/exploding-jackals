@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --import tsx src/local.ts",
-    "build": "esbuild src/lambda.ts --bundle --platform=node --target=node20 --outfile=dist/index.js --format=cjs --legal-comments=none",
+    "build": "esbuild src/lambda.ts --bundle --platform=node --target=node22 --outfile=dist/index.js --format=cjs --legal-comments=none",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-ssm": "^3.1182.0",
     "@jackals/engine": "*",
     "@supabase/supabase-js": "^2.86.0",
     "zod": "^3.25.76"
