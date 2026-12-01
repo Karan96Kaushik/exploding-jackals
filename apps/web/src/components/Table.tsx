@@ -6,10 +6,10 @@ import {
   type Card,
   type CardType,
 } from "@jackals/engine";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ClientAction } from "@/lib/api.ts";
 import type { PlayerView } from "@/lib/types.ts";
-import { useCardMotion } from "@/lib/card-motion.ts";
+import { useCardMotion, type CardTransfer } from "@/lib/card-motion.ts";
 import { AboutDialog } from "./AboutDialog.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { Logo } from "./Logo.tsx";
@@ -17,6 +17,13 @@ import { Button } from "./ui/button.tsx";
 import { Dialog, DialogContent } from "./ui/dialog.tsx";
 
 const COLORS = ["#e39b3a", "#6c4ce2", "#1f8f8a", "#d4532b", "#c9842a"];
+
+function fanStyle(index: number, count: number): { "--fan": string; "--fan-overlap": string; zIndex: number } {
+  const step = count <= 4 ? 7 : 22 / Math.max(count - 1, 1);
+  const angle = (index - (count - 1) / 2) * step;
+  const overlap = count <= 3 ? "0.35rem" : count <= 5 ? "0.8rem" : "1.15rem";
+  return { "--fan": `${angle}deg`, "--fan-overlap": overlap, zIndex: index + 1 };
+}
 
 function sortHand(hand: Card[]): Card[] {
   return hand.slice().sort((a, b) => CARD_TYPES.indexOf(a.type) - CARD_TYPES.indexOf(b.type) || a.id.localeCompare(b.id));
@@ -49,6 +56,16 @@ export function Table({
 
   const motion = useCardMotion(view);
   const hand = useMemo(() => sortHand(game?.private.hand ?? []), [game?.private.hand]);
+  const [leaving, setLeaving] = useState<Card[]>([]);
+  const handSeen = useRef(hand);
+  useEffect(() => {
+    const gone = handSeen.current.filter((card) => !hand.some((item) => item.id === card.id));
+    handSeen.current = hand;
+    if (gone.length === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setLeaving(gone);
+    const id = window.setTimeout(() => setLeaving([]), 340);
+    return () => window.clearTimeout(id);
+  }, [hand]);
   const selectedCards = hand.filter((card) => selected.includes(card.id));
   const reading = describeSelection(selectedCards.map((card) => card.type));
 
@@ -125,7 +142,8 @@ export function Table({
           {pub.players.map((player, index) => (
             <div
               key={player.id}
-              className={`seat-chip rounded-2xl border-[3px] border-ink px-3 py-2 ${player.id === pub.currentPlayerId && player.alive ? "bg-sand" : "bg-white/70"} ${player.alive ? "" : "opacity-50"} ${motion.punchId === player.id ? "seat-hit" : ""} ${motion.whooshId === player.id ? "seat-whoosh" : ""}`}
+              data-seat={player.id}
+              className={`seat-chip rounded-2xl border-[3px] border-ink px-3 py-2 ${player.id === pub.currentPlayerId && player.alive ? "bg-sand" : "bg-white/70"} ${player.alive ? "" : "opacity-50"} ${motion.punchId === player.id ? "seat-hit" : ""} ${motion.whooshId === player.id ? "seat-whoosh" : ""} ${motion.transfer?.fromName === player.name ? "seat-give" : ""} ${motion.transfer?.toName === player.name ? "seat-take" : ""}`}
             >
               <div className="flex items-center gap-2">
                 <span
@@ -153,7 +171,7 @@ export function Table({
           ))}
         </aside>
 
-        <section className={`table-cloth table-felt${motion.rumble ? " table-rumble" : ""}`}>
+        <section className="table-cloth table-felt">
           <div className="table-prompt">
             <Prompt
               view={view}
@@ -164,6 +182,7 @@ export function Table({
             />
           </div>
           <div className="table-piles">
+            {motion.kitten ? <KittenDrama mode={motion.kitten} /> : null}
             <DrawPile
               count={pub.deckCount}
               disabled={!yourTurn || pub.phase.type !== "play" || busy}
@@ -281,33 +300,45 @@ export function Table({
             </div>
           </div>
           <div className="hand-row">
-            {hand.length === 0 ? <p className="text-sm text-ink/60">No cards in hand.</p> : null}
-            {hand.map((card) => (
-              <CardFace
+            {hand.length === 0 && leaving.length === 0 ? <p className="text-sm text-ink/60">No cards in hand.</p> : null}
+            {hand.map((card, index) => (
+              <span
                 key={card.id}
-                id={card.id}
-                type={card.type}
-                motion={pop(card.id)}
-                selected={selected.includes(card.id)}
-                disabled={
-                  busy ||
-                  !(
-                    (pub.phase.type === "play" && yourTurn) ||
-                    (pub.phase.type === "favor" && pub.phase.targetId === view.you.id)
-                  )
-                }
-                onClick={() => {
-                  if (pub.phase.type === "favor" && pub.phase.targetId === view.you.id) {
-                    onAct({ type: "give", cardId: card.id });
-                    return;
+                className={`fan-slot${pop(card.id) ? " is-new" : ""}${selected.includes(card.id) ? " is-up" : ""}`}
+                style={fanStyle(index, hand.length)}
+              >
+                <CardFace
+                  id={card.id}
+                  type={card.type}
+                  motion={pop(card.id)}
+                  selected={selected.includes(card.id)}
+                  disabled={
+                    busy ||
+                    !(
+                      (pub.phase.type === "play" && yourTurn) ||
+                      (pub.phase.type === "favor" && pub.phase.targetId === view.you.id)
+                    )
                   }
-                  toggle(card.id);
-                }}
-              />
+                  onClick={() => {
+                    if (pub.phase.type === "favor" && pub.phase.targetId === view.you.id) {
+                      onAct({ type: "give", cardId: card.id });
+                      return;
+                    }
+                    toggle(card.id);
+                  }}
+                />
+              </span>
+            ))}
+            {leaving.map((card) => (
+              <span key={`leave-${card.id}`} className="fan-slot is-leaving" style={fanStyle(0, hand.length + 1)}>
+                <CardFace id={card.id} type={card.type} disabled />
+              </span>
             ))}
           </div>
         </section>
       </div>
+
+      {motion.transfer ? <CardFlight transfer={motion.transfer} /> : null}
 
       <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
         <DialogContent title="Discard pile">
@@ -319,6 +350,35 @@ export function Table({
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function KittenDrama({ mode }: { mode: "heat" | "cool" | "boom" }) {
+  return (
+    <div className={`kitten-drama kitten-${mode}`} aria-hidden="true">
+      <CardFace type="exploding_kitten" />
+      {mode === "boom" ? <span className="kitten-pow">POW</span> : null}
+      {mode === "heat" ? <span className="kitten-heat-label">Hot</span> : null}
+    </div>
+  );
+}
+
+function CardFlight({ transfer }: { transfer: CardTransfer }) {
+  return (
+    <div
+      className="card-flight"
+      style={{
+        left: `${transfer.from.x}px`,
+        top: `${transfer.from.y}px`,
+        ["--dx" as string]: `${transfer.to.x - transfer.from.x}px`,
+        ["--dy" as string]: `${transfer.to.y - transfer.from.y}px`,
+      }}
+    >
+      <p className="card-flight-label">
+        {transfer.kind === "favor" ? "Favor" : "Steal"} · {transfer.fromName} → {transfer.toName}
+      </p>
+      {transfer.card ? <CardFace id={transfer.card.id} type={transfer.card.type} compact /> : <span className="card-flight-back" />}
     </div>
   );
 }
@@ -338,6 +398,7 @@ function DrawPile({
   return (
     <button
       type="button"
+      data-pile="draw"
       className={`card-back${shuffling ? " pile-riffle" : ""}`}
       disabled={disabled}
       onClick={onClick}

@@ -53,6 +53,23 @@ export function ComputerPage() {
     stateRef.current = state;
   }, [state]);
 
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const hook = window as Window & { __jackalsForce?: (change: (state: GameState) => void) => void };
+    hook.__jackalsForce = (change) => {
+      const current = stateRef.current;
+      if (!current) return;
+      const next = structuredClone(current);
+      change(next);
+      stateRef.current = next;
+      setAnchor(Date.now());
+      setState(next);
+    };
+    return () => {
+      delete hook.__jackalsForce;
+    };
+  }, []);
+
   const nopeDeadline = state?.phase.type === "nope" ? state.phase.deadlineMs : null;
   useEffect(() => {
     if (nopeDeadline === null) return;

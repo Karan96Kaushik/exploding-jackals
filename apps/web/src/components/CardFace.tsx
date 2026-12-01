@@ -42,7 +42,7 @@ export function CardFace({
   const className = cn("play-card", useFull && "full-face", compact && "mini", selected && "selected", motion);
   if (!onClick) {
     return (
-      <div className={className} style={{ ["--card" as string]: info.color }} aria-label={cardName(type)}>
+      <div className={className} data-card={id} style={{ ["--card" as string]: info.color }} aria-label={cardName(type)}>
         {body}
       </div>
     );
@@ -51,6 +51,7 @@ export function CardFace({
     <button
       type="button"
       className={className}
+      data-card={id}
       style={{ ["--card" as string]: info.color }}
       aria-pressed={selected}
       aria-label={cardName(type)}

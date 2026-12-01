@@ -332,6 +332,10 @@ input {
   padding: 1rem 0.15rem 0.4rem;
 }
 
+.fan-slot {
+  display: contents;
+}
+
 .nope-stamp {
   margin: 0;
   font-size: 1.7rem;
@@ -354,11 +358,55 @@ input {
   }
 
   .table-hand {
-    padding: 0.45rem 0.5rem 0.55rem;
+    padding: 0.35rem 0.5rem 0.45rem;
   }
 
   .hand-row {
-    padding-top: 0.55rem;
+    order: 1;
+    align-items: flex-end;
+    gap: 0;
+    overflow-x: auto;
+    padding: 1.35rem 0.8rem 0.35rem;
+    scroll-snap-type: x proximity;
+  }
+
+  .hand-toolbar {
+    order: 2;
+    margin-top: 0.2rem;
+  }
+
+  .fan-slot .play-card.selected {
+    transform: none;
+  }
+
+  .fan-slot {
+    display: block;
+    flex: 0 0 auto;
+    margin-inline: calc(var(--fan-overlap) * -0.5);
+    transform-origin: center 125%;
+    transform: rotate(var(--fan));
+    transition: transform 320ms cubic-bezier(0.2, 1.45, 0.35, 1);
+    scroll-snap-align: center;
+  }
+
+  .fan-slot.is-new {
+    animation: fan-join 380ms cubic-bezier(0.2, 1.5, 0.35, 1);
+  }
+
+  .fan-slot.is-leaving {
+    pointer-events: none;
+    animation: fan-leave 340ms cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+  }
+
+  .fan-slot.is-up,
+  .fan-slot:hover,
+  .fan-slot:focus-within {
+    z-index: 8;
+    transform: rotate(0deg) translateY(-1.15rem) scale(1.05);
+  }
+
+  .fan-slot.is-new .thwack {
+    animation: none;
   }
 
   .nope-stamp {
@@ -581,6 +629,154 @@ input {
 .table-rumble { animation: table-rumble 420ms linear; }
 .peek-pop { animation: peek-pop 360ms cubic-bezier(0.2, 1.5, 0.4, 1); }
 
+.table-piles { position: relative; }
+
+.kitten-drama {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.kitten-drama .play-card {
+  width: 4.6rem;
+  height: 6.5rem;
+}
+
+.kitten-heat .play-card {
+  animation: kitten-heat 700ms cubic-bezier(0.2, 1.4, 0.4, 1) infinite;
+}
+
+.kitten-cool .play-card {
+  animation: kitten-cool 720ms cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+}
+
+.kitten-boom .play-card {
+  animation: kitten-boom 760ms cubic-bezier(0.2, 1.5, 0.3, 1) forwards;
+}
+
+.kitten-heat-label,
+.kitten-pow {
+  position: absolute;
+  left: 50%;
+  z-index: 5;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kitten-heat-label {
+  top: -0.2rem;
+  transform: translateX(-50%) rotate(-8deg);
+  color: #ff2a00;
+  font-size: 1.4rem;
+  animation: kitten-heat 700ms cubic-bezier(0.2, 1.4, 0.4, 1) infinite;
+}
+
+.kitten-pow {
+  top: 30%;
+  transform: translateX(-50%) rotate(-12deg) scale(1.2);
+  color: #fffaf1;
+  font-size: 2.4rem;
+  text-shadow: 3px 3px 0 #24180f;
+  animation: kitten-pow 760ms cubic-bezier(0.2, 1.6, 0.3, 1) forwards;
+}
+
+.seat-give { animation: seat-give 560ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+.seat-take { animation: seat-take 560ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+
+.card-flight {
+  position: fixed;
+  z-index: 30;
+  width: 4.4rem;
+  margin-left: -2.2rem;
+  margin-top: -3.1rem;
+  pointer-events: none;
+  animation: card-flight 620ms cubic-bezier(0.2, 1.45, 0.35, 1) forwards;
+}
+
+.card-flight-label {
+  position: absolute;
+  left: 50%;
+  top: -1.35rem;
+  width: max-content;
+  margin: 0;
+  transform: translateX(-50%) rotate(-6deg);
+  border: 3px solid var(--color-ink);
+  border-radius: 0.6rem;
+  background: #ffd166;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.card-flight-back {
+  display: block;
+  width: 4.4rem;
+  height: 6.2rem;
+  border: 3px solid var(--color-ink);
+  border-radius: 0.8rem;
+  background: #9b1d2e;
+}
+
+@keyframes kitten-heat {
+  0% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 0 transparent); }
+  50% { transform: scale(1.08, 0.92) rotate(3deg); filter: drop-shadow(0 0 10px #ff4d1a); }
+  100% { transform: scale(1.14, 0.88) rotate(-4deg); filter: drop-shadow(0 0 18px #ff1a00) saturate(1.35); }
+}
+
+@keyframes kitten-cool {
+  0% { transform: scale(1.14) rotate(-6deg); filter: drop-shadow(0 0 18px #ff3b1f) saturate(1.4); }
+  55% { transform: scale(0.82) rotate(8deg); filter: drop-shadow(0 0 4px #7dce5a); }
+  100% { transform: scale(0.28) rotate(12deg); opacity: 0; }
+}
+
+@keyframes kitten-boom {
+  0% { transform: scale(1.08) rotate(-3deg); filter: drop-shadow(0 0 14px #ff1a00) saturate(1.45); }
+  28% { transform: scale(1.22, 0.84) rotate(5deg); filter: drop-shadow(0 0 24px #ff1a00); }
+  48% { transform: scale(1.5) rotate(-12deg); filter: drop-shadow(0 0 10px #ffd166); }
+  100% { transform: scale(0.15) rotate(22deg); opacity: 0; }
+}
+
+@keyframes kitten-pow {
+  0% { transform: translateX(-50%) rotate(-16deg) scale(0.3); opacity: 0; }
+  22% { transform: translateX(-50%) rotate(-16deg) scale(0.3); opacity: 0; }
+  40% { transform: translateX(-50%) rotate(-8deg) scale(1.3); opacity: 1; }
+  100% { transform: translateX(-50%) rotate(8deg) scale(1.6); opacity: 0; }
+}
+
+@keyframes seat-give {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.92, 1.06) rotate(-2deg); }
+  100% { transform: scale(1); }
+}
+
+@keyframes seat-take {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08, 0.94) rotate(2deg); }
+  100% { transform: scale(1); }
+}
+
+@keyframes fan-join {
+  0% { transform: rotate(calc(var(--fan) + 14deg)) translateY(1.5rem) scale(0.4, 0.7); }
+  62% { transform: rotate(var(--fan)) translateY(-0.55rem) scale(1.12, 0.88); }
+  100% { transform: rotate(var(--fan)) translateY(0) scale(1); }
+}
+
+@keyframes fan-leave {
+  0% { transform: rotate(var(--fan)) scale(1); opacity: 1; }
+  45% { transform: rotate(calc(var(--fan) - 8deg)) translateY(-1.1rem) scale(1.1, 0.86); }
+  100% { transform: rotate(-16deg) translateY(-2rem) scale(0.35); opacity: 0; }
+}
+
+@keyframes card-flight {
+  0% { transform: translate(0, 0) rotate(-14deg) scale(0.62, 0.9); }
+  60% { transform: translate(calc(var(--dx) * 0.62), calc(var(--dy) * 0.45 - 32px)) rotate(8deg) scale(1.16, 0.84); }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(-3deg) scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stamp,
   .play-card,
@@ -594,7 +790,18 @@ input {
   .seat-hit,
   .seat-whoosh,
   .table-rumble,
-  .peek-pop {
+  .peek-pop,
+  .kitten-heat .play-card,
+  .kitten-cool .play-card,
+  .kitten-boom .play-card,
+  .kitten-heat-label,
+  .kitten-pow,
+  .seat-give,
+  .seat-take,
+  .card-flight,
+  .fan-slot,
+  .fan-slot.is-new,
+  .fan-slot.is-leaving {
     animation: none;
     transition: none;
   }
