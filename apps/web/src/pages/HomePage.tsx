@@ -97,6 +97,9 @@ export function HomePage() {
               >
                 Open a den
               </Button>
+              <Button type="button" variant="sand" className="w-full" disabled={busy} onClick={() => navigate("/computer")}>
+                Play with computer
+              </Button>
               <form
                 className="flex gap-2"
                 onSubmit={(event) => {

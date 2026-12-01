@@ -138,7 +138,7 @@ Build environment variables (they are baked into the static bundle):
 | `VITE_SUPABASE_URL` | Supabase URL |
 | `VITE_SUPABASE_ANON_KEY` | anon key |
 | `VITE_DEV_AUTH` | `false` |
-| `VITE_CARD_ART` | `placeholder` until licensed art is in place |
+| `VITE_CARD_ART` | unused. Full faces in the repo show on their own |
 
 Add this rewrite so `/room/CODE` survives a refresh. Amplify console → Hosting → Rewrites and redirects:
 
@@ -163,7 +163,7 @@ Set `AllowedOrigin` on the Lambda to that exact Amplify origin and redeploy if y
 | `VITE_SUPABASE_URL` | Amplify / web env | no | Supabase project |
 | `VITE_SUPABASE_ANON_KEY` | Amplify / web env | public client key | Browser auth and Realtime |
 | `VITE_DEV_AUTH` | Amplify / web env | no | `true` only for the local demo buttons |
-| `VITE_CARD_ART` | Amplify / web env | no | `placeholder` or `full` |
+| `VITE_CARD_ART` | Amplify / web env | no | Unused. `/cards/full` shows when the file loads; the placeholder SVG is the fallback |
 | `DATA_STORE` | Lambda / API `.env` | no | `supabase` in production, `memory` for the demo |
 | `SUPABASE_URL` | Lambda | no | Same project URL |
 | `SUPABASE_SERVICE_ROLE_KEY_SSM` | Lambda | no | SSM parameter name. The function calls `ssm:GetParameter` with decryption. Production name is `/amplify/shared/d39wubvkwqyv0x/SupabaseServiceRoleKey`. |

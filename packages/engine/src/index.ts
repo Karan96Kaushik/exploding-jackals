@@ -1,4 +1,6 @@
 export { CARD_INFO, DECK_RECIPE, FULL_DECK_SIZE, PLAYER_MAX, PLAYER_MIN, cardName, describeSelection, isCat } from "./catalog.ts";
+export { chooseBotAction, COMPUTER_ID, COMPUTER_NAME } from "./bot.ts";
+export type { BotOptions } from "./bot.ts";
 export { applyCommand, livingPlayers, playerIsCurrent } from "./engine.ts";
 export { projectPrivate, projectPublic } from "./project.ts";
 export { mulberry32, shuffle } from "./rng.ts";

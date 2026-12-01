@@ -28,6 +28,7 @@ export function Table({
   onAct,
   onRematch,
   onLobby,
+  note,
 }: {
   view: PlayerView;
   busy: boolean;
@@ -35,6 +36,7 @@ export function Table({
   onAct: (action: ClientAction) => void;
   onRematch: () => void;
   onLobby: () => void;
+  note?: string;
 }) {
   const game = view.game;
   const [selected, setSelected] = useState<string[]>([]);
@@ -109,6 +111,7 @@ export function Table({
           <AboutDialog />
         </div>
       </header>
+      {note ? <p className="mt-2 text-center text-sm font-extrabold">{note}</p> : null}
 
       <div className="mt-3 grid flex-1 gap-3 md:grid-cols-[220px_minmax(0,1fr)_250px]">
         <aside className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
@@ -151,19 +154,11 @@ export function Table({
             currentName={current?.name ?? "Someone"}
           />
           <div className="flex items-end gap-6">
-            <button
-              type="button"
-              className="card-back"
+            <DrawPile
+              count={pub.deckCount}
               disabled={!yourTurn || pub.phase.type !== "play" || busy}
               onClick={() => onAct({ type: "draw" })}
-              aria-label={`Draw pile, ${pub.deckCount} cards`}
-            >
-              <span className="display text-center text-sm leading-tight">
-                {pub.deckCount}
-                <br />
-                left
-              </span>
-            </button>
+            />
             {topDiscard ? (
               <button type="button" onClick={() => setDiscardOpen(true)} aria-label="Open the discard pile">
                 <CardFace type={topDiscard.type} />
@@ -319,6 +314,26 @@ export function Table({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function DrawPile({ count, disabled, onClick }: { count: number; disabled: boolean; onClick: () => void }) {
+  const [art, setArt] = useState(true);
+  return (
+    <button
+      type="button"
+      className="card-back"
+      disabled={disabled}
+      onClick={onClick}
+      aria-label={`Draw pile, ${count} cards`}
+    >
+      {art ? <img src="/cards/full/back.webp" alt="" onError={() => setArt(false)} /> : null}
+      <span className="card-back-count display text-center text-sm leading-tight">
+        {count}
+        <br />
+        left
+      </span>
+    </button>
   );
 }
 

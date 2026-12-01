@@ -1,3 +1,3 @@
 Placeholder drawings live in placeholder/{card-type}.svg.
-Drop licensed art in full/{card-type}.webp and set VITE_CARD_ART=full.
+Original full faces live in full/{card-type}.webp and show without an env change. A missing file falls back to the placeholder.
 File names match the card ids: exploding_kitten, defuse, nope, attack, skip, favor, shuffle, see_the_future, tacocat, cattermelon, hairy_potato_cat, beard_cat, rainbow_ralphing_cat, back.

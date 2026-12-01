@@ -16,20 +16,16 @@ export function CardFace({
   onClick?: () => void;
 }) {
   const info = CARD_INFO[type];
-  const full = import.meta.env.VITE_CARD_ART === "full";
-  const [useFull, setUseFull] = useState(full);
+  const [failedType, setFailedType] = useState<CardType | null>(null);
+  const useFull = failedType !== type;
   const src = useFull ? `/cards/full/${type}.webp` : `/cards/placeholder/${type}.svg`;
   const body = (
     <>
-      <img
-        src={src}
-        alt=""
-        onError={() => setUseFull(false)}
-      />
-      <span className="title">{cardName(type)}</span>
+      <img src={src} alt="" className={useFull ? "full-face" : undefined} onError={() => setFailedType(type)} />
+      {useFull ? null : <span className="title">{cardName(type)}</span>}
     </>
   );
-  const className = cn("play-card", compact && "mini", selected && "selected");
+  const className = cn("play-card", useFull && "full-face", compact && "mini", selected && "selected");
   if (!onClick) {
     return (
       <div className={className} style={{ ["--card" as string]: info.color }} aria-label={cardName(type)}>
