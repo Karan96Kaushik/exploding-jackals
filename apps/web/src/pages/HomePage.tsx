@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AboutDialog } from "@/components/AboutDialog.tsx";
 import { JackalMark, Logo } from "@/components/Logo.tsx";
-import { OriginNote } from "@/components/OriginNote.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { api } from "@/lib/api.ts";
@@ -160,9 +159,6 @@ export function HomePage() {
           {message ? <p className="text-sm font-bold">{message}</p> : null}
         </section>
       </main>
-      <footer className="mt-8 pb-2">
-        <OriginNote />
-      </footer>
     </div>
   );
 }

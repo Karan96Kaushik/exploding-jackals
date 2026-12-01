@@ -2,7 +2,7 @@
 
 A browser table for the Exploding Kittens base game. Friends sign in, share a four-character code, and play with the real card names and the base-game rules. The product name is Exploding Jackals. The deck is still Exploding Kittens.
 
-At a pub quiz night, Karan named the pub quiz team “Kitten and the Jackal”… and then, ~~Kitten and the Ananya~~.
+At a pub quiz night, Karan named the pub quiz team ~~Kitten and the Jackal~~… and then, “Kitten and the Ananya”.
 
 ## Architecture
 

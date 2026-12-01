@@ -2,7 +2,6 @@ import { Copy } from "lucide-react";
 import { useState } from "react";
 import { AboutDialog } from "./AboutDialog.tsx";
 import { Logo } from "./Logo.tsx";
-import { OriginNote } from "./OriginNote.tsx";
 import { Button } from "./ui/button.tsx";
 import type { PlayerView } from "@/lib/types.ts";
 
@@ -95,9 +94,6 @@ export function Lobby({
           </Button>
         </div>
       </main>
-      <footer className="mt-10 pb-4">
-        <OriginNote />
-      </footer>
     </div>
   );
 }
