@@ -1,31 +1,45 @@
-import { CARD_INFO, cardName, type CardType } from "@jackals/engine";
+import { artFile, CARD_INFO, cardName, type CardType } from "@jackals/engine";
 import { useState } from "react";
 import { cn } from "@/lib/utils.ts";
 
 export function CardFace({
+  id,
   type,
   selected = false,
   compact = false,
   disabled = false,
+  motion,
   onClick,
 }: {
+  id?: string;
   type: CardType;
   selected?: boolean;
   compact?: boolean;
   disabled?: boolean;
+  motion?: string;
   onClick?: () => void;
 }) {
   const info = CARD_INFO[type];
-  const [failedType, setFailedType] = useState<CardType | null>(null);
-  const useFull = failedType !== type;
-  const src = useFull ? `/cards/full/${type}.webp` : `/cards/placeholder/${type}.svg`;
+  const key = `${id ?? ""}:${type}`;
+  const [miss, setMiss] = useState<{ key: string; step: number } | null>(null);
+  const step = miss?.key === key ? miss.step : 0;
+  const variantName = artFile({ id, type });
+  const alias = `${type}.webp`;
+  const useVariant = step === 0 && variantName !== alias;
+  const useFull = step < 2;
+  const src = useFull ? `/cards/full/${useVariant ? variantName : alias}` : `/cards/placeholder/${type}.svg`;
   const body = (
     <>
-      <img src={src} alt="" className={useFull ? "full-face" : undefined} onError={() => setFailedType(type)} />
+      <img
+        src={src}
+        alt=""
+        className={useFull ? "full-face" : undefined}
+        onError={() => setMiss({ key, step: useVariant ? 1 : 2 })}
+      />
       {useFull ? null : <span className="title">{cardName(type)}</span>}
     </>
   );
-  const className = cn("play-card", useFull && "full-face", compact && "mini", selected && "selected");
+  const className = cn("play-card", useFull && "full-face", compact && "mini", selected && "selected", motion);
   if (!onClick) {
     return (
       <div className={className} style={{ ["--card" as string]: info.color }} aria-label={cardName(type)}>

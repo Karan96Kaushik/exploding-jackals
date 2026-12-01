@@ -9,6 +9,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import type { ClientAction } from "@/lib/api.ts";
 import type { PlayerView } from "@/lib/types.ts";
+import { useCardMotion } from "@/lib/card-motion.ts";
 import { AboutDialog } from "./AboutDialog.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { Logo } from "./Logo.tsx";
@@ -46,6 +47,7 @@ export function Table({
   const [now, setNow] = useState(() => Date.now());
   const [discardOpen, setDiscardOpen] = useState(false);
 
+  const motion = useCardMotion(view);
   const hand = useMemo(() => sortHand(game?.private.hand ?? []), [game?.private.hand]);
   const selectedCards = hand.filter((card) => selected.includes(card.id));
   const reading = describeSelection(selectedCards.map((card) => card.type));
@@ -101,6 +103,7 @@ export function Table({
   const others = pub.players.filter((player) => player.alive && player.id !== view.you.id);
   const canPlay = yourTurn && pub.phase.type === "play" && reading.valid && (!reading.needsTarget || targetId);
   const nopeCard = hand.find((card) => card.type === "nope");
+  const pop = (id: string) => (motion.popIds.has(id) ? "thwack" : undefined);
 
   const showCode = view.room.id !== "computer" && view.room.code.length > 0;
 
@@ -122,7 +125,7 @@ export function Table({
           {pub.players.map((player, index) => (
             <div
               key={player.id}
-              className={`seat-chip rounded-2xl border-[3px] border-ink px-3 py-2 ${player.id === pub.currentPlayerId && player.alive ? "bg-sand" : "bg-white/70"} ${player.alive ? "" : "opacity-50"}`}
+              className={`seat-chip rounded-2xl border-[3px] border-ink px-3 py-2 ${player.id === pub.currentPlayerId && player.alive ? "bg-sand" : "bg-white/70"} ${player.alive ? "" : "opacity-50"} ${motion.punchId === player.id ? "seat-hit" : ""} ${motion.whooshId === player.id ? "seat-whoosh" : ""}`}
             >
               <div className="flex items-center gap-2">
                 <span
@@ -150,24 +153,26 @@ export function Table({
           ))}
         </aside>
 
-        <section className="table-cloth table-felt">
+        <section className={`table-cloth table-felt${motion.rumble ? " table-rumble" : ""}`}>
           <div className="table-prompt">
             <Prompt
               view={view}
               nopeLeft={nopeLeft}
               yourTurn={Boolean(yourTurn)}
               currentName={current?.name ?? "Someone"}
+              slam={motion.nope}
             />
           </div>
           <div className="table-piles">
             <DrawPile
               count={pub.deckCount}
               disabled={!yourTurn || pub.phase.type !== "play" || busy}
+              shuffling={motion.shuffle}
               onClick={() => onAct({ type: "draw" })}
             />
             {topDiscard ? (
               <button type="button" onClick={() => setDiscardOpen(true)} aria-label="Open the discard pile">
-                <CardFace type={topDiscard.type} />
+                <CardFace id={topDiscard.id} type={topDiscard.type} motion={pop(topDiscard.id)} />
               </button>
             ) : (
               <div className="discard-slot">Discard</div>
@@ -176,7 +181,10 @@ export function Table({
           {pub.phase.type === "nope" ? (
             <div className="table-nope-cards">
               {pub.phase.cards.map((card) => (
-                <CardFace key={card.id} type={card.type} compact />
+                <CardFace key={card.id} id={card.id} type={card.type} compact motion={pop(card.id)} />
+              ))}
+              {pub.phase.nopes.map((entry) => (
+                <CardFace key={entry.card.id} id={entry.card.id} type={entry.card.type} compact motion={motion.nope ? "thwack" : pop(entry.card.id)} />
               ))}
             </div>
           ) : null}
@@ -185,7 +193,7 @@ export function Table({
               <p className="text-xs font-extrabold uppercase tracking-wide text-sea">Only you can see this</p>
               <div className="mt-2 flex justify-center gap-2">
                 {peek.map((card) => (
-                  <CardFace key={card.id} type={card.type} compact />
+                  <CardFace key={card.id} id={card.id} type={card.type} compact motion={motion.peek ? "peek-pop" : undefined} />
                 ))}
               </div>
             </div>
@@ -197,7 +205,7 @@ export function Table({
                 {pub.discard
                   .filter((card) => card.type !== "exploding_kitten")
                   .map((card) => (
-                    <CardFace key={card.id} type={card.type} compact disabled={busy} onClick={() => onAct({ type: "pick_discard", cardId: card.id })} />
+                    <CardFace key={card.id} id={card.id} type={card.type} compact disabled={busy} onClick={() => onAct({ type: "pick_discard", cardId: card.id })} />
                   ))}
               </div>
             </div>
@@ -277,7 +285,9 @@ export function Table({
             {hand.map((card) => (
               <CardFace
                 key={card.id}
+                id={card.id}
                 type={card.type}
+                motion={pop(card.id)}
                 selected={selected.includes(card.id)}
                 disabled={
                   busy ||
@@ -304,7 +314,7 @@ export function Table({
           {pub.discard.length === 0 ? <p>Nothing has been played yet.</p> : null}
           <div className="flex flex-wrap gap-2">
             {pub.discard.slice().reverse().map((card) => (
-              <CardFace key={card.id} type={card.type} compact />
+              <CardFace key={card.id} id={card.id} type={card.type} compact />
             ))}
           </div>
         </DialogContent>
@@ -313,12 +323,22 @@ export function Table({
   );
 }
 
-function DrawPile({ count, disabled, onClick }: { count: number; disabled: boolean; onClick: () => void }) {
+function DrawPile({
+  count,
+  disabled,
+  shuffling,
+  onClick,
+}: {
+  count: number;
+  disabled: boolean;
+  shuffling: boolean;
+  onClick: () => void;
+}) {
   const [art, setArt] = useState(true);
   return (
     <button
       type="button"
-      className="card-back"
+      className={`card-back${shuffling ? " pile-riffle" : ""}`}
       disabled={disabled}
       onClick={onClick}
       aria-label={`Draw pile, ${count} cards`}
@@ -338,11 +358,13 @@ function Prompt({
   nopeLeft,
   yourTurn,
   currentName,
+  slam,
 }: {
   view: PlayerView;
   nopeLeft: number;
   yourTurn: boolean;
   currentName: string;
+  slam: boolean;
 }) {
   const phase = view.game?.public.phase;
   if (!phase) return null;
@@ -359,7 +381,7 @@ function Prompt({
   if (phase.type === "nope") {
     return (
       <div className="text-center">
-        <p className="nope-stamp stamp display inline-block -rotate-6 rounded-xl border-[3px] border-ink bg-kitten px-3 py-1">Nope?</p>
+        <p className={`nope-stamp stamp display inline-block -rotate-6 rounded-xl border-[3px] border-ink bg-kitten px-3 py-1${slam ? " nope-slam" : ""}`}>Nope?</p>
         <p className="mt-2 font-bold">{phase.summary}</p>
         <p className="text-sm font-extrabold">{Math.ceil(nopeLeft / 1000)}s to answer</p>
       </div>

@@ -1,3 +1,4 @@
+export { CARD_FACE_VARIANTS, artFile, artVariant } from "./card-art.ts";
 export { CARD_INFO, DECK_RECIPE, FULL_DECK_SIZE, PLAYER_MAX, PLAYER_MIN, cardName, describeSelection, isCat } from "./catalog.ts";
 export { chooseBotAction, COMPUTER_ID, COMPUTER_NAME } from "./bot.ts";
 export type { BotOptions } from "./bot.ts";
