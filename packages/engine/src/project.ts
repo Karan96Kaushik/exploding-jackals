@@ -44,6 +44,7 @@ function projectPhase(state: GameState): PublicPhase {
         namedCard: phase.pending.namedCard,
         cards: phase.pending.cards.map(copyCard),
         nopes: phase.nopes.map((entry) => ({ playerId: entry.playerId, card: copyCard(entry.card) })),
+        passedIds: [...(phase.passedIds ?? [])],
         deadlineMs: phase.deadlineMs,
         summary: summarize(state, phase.pending.kind, phase.pending.actorId, phase.pending.targetId, phase.pending.namedCard),
       };

@@ -115,7 +115,10 @@ describe("computer priorities", () => {
     expect(chooseBotAction(next, COMPUTER_ID, options(() => 0, false, 1_100))).toBeNull();
 
     next = applyCommand(next, answer as EngineCommand, rng);
-    expect(chooseBotAction(next, COMPUTER_ID, options(() => 0, true, 1_200))).toBeNull();
+    expect(chooseBotAction(next, COMPUTER_ID, options(() => 0, true, 1_200))).toMatchObject({
+      type: "pass_nope",
+      playerId: COMPUTER_ID,
+    });
 
     seat(next, COMPUTER_ID);
     const skip = pull(next, "skip");

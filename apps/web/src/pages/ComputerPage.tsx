@@ -213,6 +213,8 @@ function toEngine(playerId: string, action: ClientAction, nowMs: number): Engine
     case "nope":
       if (!action.cardId) throw new RuleError("Choose a Nope.");
       return { type: "nope", playerId, cardId: action.cardId, nowMs, nopeWindowMs: NOPE_MS };
+    case "pass_nope":
+      return { type: "pass_nope", playerId, nowMs };
     case "resolve":
       return { type: "resolve_nope", nowMs };
     case "give":

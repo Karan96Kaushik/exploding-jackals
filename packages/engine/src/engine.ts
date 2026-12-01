@@ -44,6 +44,9 @@ export function applyCommand(state: GameState, command: EngineCommand, rng: Rng)
     case "nope":
       playNope(next, command);
       break;
+    case "pass_nope":
+      passNope(next, command, rng);
+      break;
     case "resolve_nope":
       resolvePending(next, rng);
       break;
@@ -143,8 +146,24 @@ function playNope(state: GameState, command: Extract<EngineCommand, { type: "nop
   if (card.type !== "nope") throw new RuleError("Only a Nope can be played right now.");
   player.hand.splice(index, 1);
   state.phase.nopes.push({ playerId: player.id, card });
+  state.phase.passedIds = [];
   state.phase.deadlineMs = command.nowMs + command.nopeWindowMs;
   pushLog(state, `${player.name} played Nope.`);
+}
+
+function passNope(state: GameState, command: Extract<EngineCommand, { type: "pass_nope" }>, rng: Rng): void {
+  if (state.phase.type !== "nope") return;
+  if (command.nowMs >= state.phase.deadlineMs) return;
+  const player = mustPlayer(state, command.playerId);
+  if (!player.alive) throw new RuleError("You are out of the game.");
+  const passed = state.phase.passedIds ?? [];
+  state.phase.passedIds = passed;
+  if (!passed.includes(player.id)) passed.push(player.id);
+  const alive = state.players.filter((candidate) => candidate.alive).map((candidate) => candidate.id);
+  if (alive.every((id) => passed.includes(id))) {
+    state.phase.deadlineMs = command.nowMs;
+    resolvePending(state, rng);
+  }
 }
 
 function giveFavor(state: GameState, playerId: string, cardId: string): void {
@@ -206,6 +225,7 @@ function beginPending(state: GameState, pending: PendingAction, nowMs: number, w
     type: "nope",
     pending,
     nopes: [],
+    passedIds: [],
     deadlineMs: nowMs + Math.max(0, windowMs),
   };
   pushLog(state, describePending(state, pending));

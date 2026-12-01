@@ -19,7 +19,7 @@ import { Dialog, DialogContent } from "./ui/dialog.tsx";
 const COLORS = ["#e39b3a", "#6c4ce2", "#1f8f8a", "#d4532b", "#c9842a"];
 
 function fanStyle(index: number, count: number): { "--fan": string; "--fan-overlap": string; zIndex: number } {
-  const step = count <= 4 ? 7 : 22 / Math.max(count - 1, 1);
+  const step = count <= 4 ? 5 : 10 / Math.max(count - 1, 1);
   const angle = (index - (count - 1) / 2) * step;
   const overlap = count <= 3 ? "0.35rem" : count <= 5 ? "0.8rem" : "1.15rem";
   return { "--fan": `${angle}deg`, "--fan-overlap": overlap, zIndex: index + 1 };
@@ -120,6 +120,7 @@ export function Table({
   const others = pub.players.filter((player) => player.alive && player.id !== view.you.id);
   const canPlay = yourTurn && pub.phase.type === "play" && reading.valid && (!reading.needsTarget || targetId);
   const nopeCard = hand.find((card) => card.type === "nope");
+  const youPassed = pub.phase.type === "nope" && pub.phase.passedIds.includes(view.you.id);
   const pop = (id: string) => (motion.popIds.has(id) ? "thwack" : undefined);
 
   const showCode = view.room.id !== "computer" && view.room.code.length > 0;
@@ -286,6 +287,11 @@ export function Table({
                   Nope
                 </Button>
               ) : null}
+              {pub.phase.type === "nope" && you?.alive && !youPassed ? (
+                <Button type="button" variant="sand" disabled={busy} onClick={() => onAct({ type: "pass_nope" })}>
+                  End wait
+                </Button>
+              ) : null}
               {pub.phase.type === "game_over" && host ? (
                 <>
                   <Button type="button" disabled={busy} onClick={onRematch}>
@@ -299,6 +305,19 @@ export function Table({
               {pub.phase.type === "game_over" && !host ? <p className="self-center text-sm font-bold">Waiting for the host.</p> : null}
             </div>
           </div>
+          {selectedCards.length > 0 ? (
+            <div className="card-zoom" role="region" aria-label="Selected cards">
+              {selectedCards.map((card) => (
+                <figure key={card.id} className="card-zoom-card">
+                  <CardFace id={card.id} type={card.type} />
+                  <figcaption>
+                    <strong>{cardName(card.type)}</strong>
+                    <span>{CARD_INFO[card.type].hint}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : null}
           <div className="hand-row">
             {hand.length === 0 && leaving.length === 0 ? <p className="text-sm text-ink/60">No cards in hand.</p> : null}
             {hand.map((card, index) => (
@@ -445,6 +464,7 @@ function Prompt({
         <p className={`nope-stamp stamp display inline-block -rotate-6 rounded-xl border-[3px] border-ink bg-kitten px-3 py-1${slam ? " nope-slam" : ""}`}>Nope?</p>
         <p className="mt-2 font-bold">{phase.summary}</p>
         <p className="text-sm font-extrabold">{Math.ceil(nopeLeft / 1000)}s to answer</p>
+        {phase.passedIds.includes(view.you.id) ? <p className="text-sm font-bold">You passed. Waiting on the others.</p> : null}
       </div>
     );
   }

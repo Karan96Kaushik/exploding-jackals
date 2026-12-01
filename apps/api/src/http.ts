@@ -27,6 +27,7 @@ const actionSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("draw") }),
   z.object({ type: z.literal("nope"), cardId: z.string().min(1) }),
+  z.object({ type: z.literal("pass_nope") }),
   z.object({ type: z.literal("resolve") }),
   z.object({ type: z.literal("give"), cardId: z.string().min(1) }),
   z.object({

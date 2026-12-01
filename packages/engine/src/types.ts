@@ -67,6 +67,8 @@ export type Phase =
       type: "nope";
       pending: PendingAction;
       nopes: NopePlay[];
+      /** Alive players who have passed on this window. Missing on older saved games. */
+      passedIds?: string[];
       deadlineMs: number;
     }
   | { type: "favor"; actorId: string; targetId: string }
@@ -117,6 +119,7 @@ export type EngineCommand =
       nowMs: number;
       nopeWindowMs: number;
     }
+  | { type: "pass_nope"; playerId: string; nowMs: number }
   | { type: "resolve_nope"; nowMs: number }
   | { type: "give"; playerId: string; cardId: string }
   | {
@@ -145,6 +148,7 @@ export type PublicPhase =
       namedCard?: CardType;
       cards: Card[];
       nopes: NopePlay[];
+      passedIds: string[];
       deadlineMs: number;
       summary: string;
     }

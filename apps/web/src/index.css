@@ -336,6 +336,49 @@ input {
   display: contents;
 }
 
+.card-zoom {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: safe center;
+  overflow-x: auto;
+  padding: 0.15rem 0.15rem 0.35rem;
+  scroll-snap-type: x mandatory;
+}
+
+.card-zoom-card {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  scroll-snap-align: center;
+  animation: zoom-in 340ms cubic-bezier(0.2, 1.45, 0.35, 1);
+}
+
+.card-zoom .play-card {
+  width: 12.5rem;
+  height: 16.67rem;
+}
+
+.card-zoom-card figcaption {
+  max-width: 18rem;
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.card-zoom-card strong,
+.card-zoom-card span {
+  display: block;
+}
+
+.card-zoom-card span {
+  font-weight: 700;
+}
+
 .nope-stamp {
   margin: 0;
   font-size: 1.7rem;
@@ -344,8 +387,23 @@ input {
 
 @media (max-width: 700px) {
   .table-screen {
-    gap: 0.4rem;
-    padding: 0.45rem;
+    height: 100dvh;
+    gap: 0.35rem;
+    overflow: hidden;
+    padding: 0.4rem 0.4rem max(0.35rem, env(safe-area-inset-bottom));
+  }
+
+  .table-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    gap: 0.35rem;
+  }
+
+  .table-felt,
+  .table-log,
+  .table-seats {
+    flex: 0 0 auto;
   }
 
   .table-felt {
@@ -358,15 +416,62 @@ input {
   }
 
   .table-hand {
-    padding: 0.35rem 0.5rem 0.45rem;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 0;
+    margin-top: auto;
+    padding: 0.35rem 0.45rem 0.4rem;
+  }
+
+  .table-body:has(.card-zoom) .table-log {
+    visibility: hidden;
+  }
+
+  .card-zoom {
+    position: absolute;
+    z-index: 8;
+    left: 0.4rem;
+    right: 0.4rem;
+    bottom: 13rem;
+    height: min(34dvh, 19rem);
+    align-items: center;
+    justify-content: safe center;
+    border: 3px solid var(--color-ink);
+    border-radius: 1.25rem;
+    background: rgb(248 236 212 / 97%);
+    box-shadow: 4px 4px 0 var(--color-ink);
+    padding: 0.45rem 0.45rem 0.35rem;
+  }
+
+  .card-zoom-card {
+    height: 100%;
+    max-width: min(86vw, 18rem);
+    min-height: 0;
+  }
+
+  .card-zoom .play-card {
+    width: auto;
+    height: auto;
+    max-height: calc(100% - 2.8rem);
+    max-width: 100%;
+    aspect-ratio: 3 / 4;
+  }
+
+  .card-zoom-card figcaption {
+    flex: 0 0 auto;
+    max-width: 100%;
+    font-size: 0.8rem;
   }
 
   .hand-row {
     order: 1;
+    flex: 0 0 auto;
     align-items: flex-end;
     gap: 0;
     overflow-x: auto;
-    padding: 1.35rem 0.8rem 0.35rem;
+    padding: 0.85rem 1.55rem 0.35rem;
     scroll-snap-type: x proximity;
   }
 
@@ -398,11 +503,18 @@ input {
     animation: fan-leave 340ms cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
   }
 
+  .fan-slot:first-child {
+    margin-left: 0;
+  }
+
+  .fan-slot:last-child {
+    margin-right: 0.15rem;
+  }
+
   .fan-slot.is-up,
-  .fan-slot:hover,
   .fan-slot:focus-within {
     z-index: 8;
-    transform: rotate(0deg) translateY(-1.15rem) scale(1.05);
+    transform: rotate(0deg);
   }
 
   .fan-slot.is-new .thwack {
@@ -640,8 +752,12 @@ input {
 }
 
 .kitten-drama .play-card {
-  width: 4.6rem;
-  height: 6.5rem;
+  width: 6.2rem;
+  height: 8.25rem;
+}
+
+.kitten-heat {
+  filter: drop-shadow(0 0 14px #ff2a00);
 }
 
 .kitten-heat .play-card {
@@ -722,9 +838,14 @@ input {
 }
 
 @keyframes kitten-heat {
-  0% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 0 transparent); }
-  50% { transform: scale(1.08, 0.92) rotate(3deg); filter: drop-shadow(0 0 10px #ff4d1a); }
-  100% { transform: scale(1.14, 0.88) rotate(-4deg); filter: drop-shadow(0 0 18px #ff1a00) saturate(1.35); }
+  0%, 100% { transform: scale(1) rotate(-3deg); filter: sepia(0.15) saturate(1.15) drop-shadow(0 0 4px #ff6a3d); }
+  50% { transform: scale(1.16, 0.9) rotate(4deg); filter: sepia(0.7) saturate(2.1) hue-rotate(-14deg) drop-shadow(0 0 22px #ff1a00); }
+}
+
+@keyframes zoom-in {
+  0% { transform: translateY(1rem) scale(0.45) rotate(-7deg); }
+  65% { transform: translateY(-0.2rem) scale(1.06) rotate(2deg); }
+  100% { transform: translateY(0) scale(1) rotate(0deg); }
 }
 
 @keyframes kitten-cool {
@@ -801,7 +922,8 @@ input {
   .card-flight,
   .fan-slot,
   .fan-slot.is-new,
-  .fan-slot.is-leaving {
+  .fan-slot.is-leaving,
+  .card-zoom-card {
     animation: none;
     transition: none;
   }

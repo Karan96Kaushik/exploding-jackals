@@ -4,7 +4,7 @@ import type { DemoSeat, PlayerView, SessionUser } from "./types.ts";
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8787";
 
 export interface ClientAction {
-  type: "play" | "draw" | "nope" | "resolve" | "give" | "defuse" | "decline_defuse" | "pick_discard";
+  type: "play" | "draw" | "nope" | "pass_nope" | "resolve" | "give" | "defuse" | "decline_defuse" | "pick_discard";
   cardIds?: string[];
   cardId?: string;
   targetId?: string;

@@ -80,10 +80,12 @@ export function chooseBotAction(state: GameState, botId: string, options: BotOpt
 
   if (state.phase.type === "nope") {
     if (!options.answerNope || options.nowMs >= state.phase.deadlineMs) return null;
-    if (!shouldNope(state, botId)) return null;
-    const nope = find(player.hand, "nope");
-    if (!nope) return null;
-    return { type: "nope", playerId: botId, cardId: nope.id, nowMs: options.nowMs, nopeWindowMs: options.nopeWindowMs };
+    if ((state.phase.passedIds ?? []).includes(botId)) return null;
+    const nope = shouldNope(state, botId) ? find(player.hand, "nope") : undefined;
+    if (nope) {
+      return { type: "nope", playerId: botId, cardId: nope.id, nowMs: options.nowMs, nopeWindowMs: options.nopeWindowMs };
+    }
+    return { type: "pass_nope", playerId: botId, nowMs: options.nowMs };
   }
 
   const current = state.players[state.currentPlayerIndex];

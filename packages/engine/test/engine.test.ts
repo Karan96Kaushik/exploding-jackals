@@ -402,6 +402,13 @@ describe("nope chains", () => {
     expect(noped.phase.deadlineMs).toBe(6_000);
     const early = applyCommand(noped, { type: "resolve_nope", nowMs: 5_999 }, rng);
     expect(early).toBe(noped);
+    const onePass = applyCommand(noped, { type: "pass_nope", playerId: "ada", nowMs: 1_500 }, rng);
+    expect(onePass.phase.type).toBe("nope");
+    const twoPass = applyCommand(onePass, { type: "pass_nope", playerId: "bea", nowMs: 1_550 }, rng);
+    expect(twoPass.phase.type).toBe("nope");
+    const closed = applyCommand(twoPass, { type: "pass_nope", playerId: "cy", nowMs: 1_600 }, rng);
+    expect(closed.phase.type).toBe("play");
+    expect(closed.log.map((entry) => entry.text).join(" ")).toMatch(/never happens/);
     const resolved = applyCommand(noped, { type: "resolve_nope", nowMs: 6_000 }, rng);
     expect(resolved.phase.type).toBe("play");
     expect(resolved.currentPlayerIndex).toBe(0);

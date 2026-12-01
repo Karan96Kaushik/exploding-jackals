@@ -17,7 +17,7 @@ import type { PlayerView, RoomRecord, Store, User } from "./model.ts";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export interface ClientAction {
-  type: "play" | "draw" | "nope" | "resolve" | "give" | "defuse" | "decline_defuse" | "pick_discard";
+  type: "play" | "draw" | "nope" | "pass_nope" | "resolve" | "give" | "defuse" | "decline_defuse" | "pick_discard";
   cardIds?: string[];
   cardId?: string;
   targetId?: string;
@@ -340,6 +340,8 @@ function toCommand(userId: string, action: ClientAction, now: number, nopeWindow
     case "nope":
       if (!action.cardId) throw new HttpError(400, "Choose a Nope.");
       return { type: "nope", playerId: userId, cardId: action.cardId, nowMs: now, nopeWindowMs };
+    case "pass_nope":
+      return { type: "pass_nope", playerId: userId, nowMs: now };
     case "give":
       if (!action.cardId) throw new HttpError(400, "Choose a card to give.");
       return { type: "give", playerId: userId, cardId: action.cardId };
