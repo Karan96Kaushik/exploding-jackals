@@ -2,15 +2,16 @@ import { DECK_RECIPE } from "./catalog.ts";
 import { CARD_TYPES, type CardType } from "./types.ts";
 
 /**
- * How many distinct drawings exist for a type. Shuffle is 2 until
- * shuffle-2.webp and shuffle-3.webp are added; then set shuffle to 4.
- * Copies past the end cycle, so four shuffles already mix the two faces.
+ * How many distinct drawings exist for a type. Copies past the end cycle.
+ * Four Favors use faces 0, 1, 0, 1. Five See the Future cards use 0 through 4.
  */
 export const CARD_FACE_VARIANTS: Partial<Record<CardType, number>> = {
   attack: 4,
   nope: 5,
   skip: 4,
-  shuffle: 2,
+  favor: 2,
+  shuffle: 4,
+  see_the_future: 5,
 };
 
 /** Same serial blocks createGame uses: kittens, defuses, then the rest of CARD_TYPES. */

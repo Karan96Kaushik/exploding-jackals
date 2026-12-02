@@ -33,10 +33,10 @@ describe("card face variants", () => {
     expect(variants(cards.filter((card) => card.type === "skip"))).toEqual([0, 1, 2, 3]);
   });
 
-  it("cycles the two Shuffle faces across four copies", () => {
-    const shuffles = cards.filter((card) => card.type === "shuffle").map((card) => artVariant(card));
-    expect(shuffles.filter((variant) => variant === 0)).toHaveLength(2);
-    expect(shuffles.filter((variant) => variant === 1)).toHaveLength(2);
+  it("gives Shuffle and See the Future their own faces and cycles two Favor faces", () => {
+    expect(variants(cards.filter((card) => card.type === "shuffle"))).toEqual([0, 1, 2, 3]);
+    expect(variants(cards.filter((card) => card.type === "see_the_future"))).toEqual([0, 1, 2, 3, 4]);
+    expect(variants(cards.filter((card) => card.type === "favor"))).toEqual([0, 0, 1, 1]);
   });
 
   it("keeps cats on the single type file and ignores unknown ids", () => {
