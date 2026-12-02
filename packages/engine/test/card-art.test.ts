@@ -77,7 +77,7 @@ describe("card face variants", () => {
   });
 
   it("keeps cats on the single type file and ignores unknown ids", () => {
-    for (const type of ["tacocat", "cattermelon", "hairy_potato_cat"] as const) {
+    for (const type of ["tacocat", "cattermelon", "hairy_potato_cat", "beard_cat", "rainbow_ralphing_cat"] as const) {
       const cat = cards.find((card) => card.type === type);
       expect(artVariant(cat!)).toBeNull();
       expect(artFile(cat!)).toBe(`${type}.webp`);
