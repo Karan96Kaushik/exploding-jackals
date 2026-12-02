@@ -54,32 +54,34 @@ describe("card face variants", () => {
     expect(artFile(byId["card-5"]!)).toBe("defuse-0.webp");
   });
 
-  it("alternates Exploding Kitten faces for kittens in the deck and the ones held out", () => {
+  it("gives every Exploding Kitten its own face, in the deck and held out", () => {
     const kittens = cards
       .filter((card) => card.type === "exploding_kitten")
       .sort((a, b) => Number(a.id.slice(5)) - Number(b.id.slice(5)));
     expect(kittens.map((card) => artFile(card))).toEqual([
       "exploding_kitten-0.webp",
       "exploding_kitten-1.webp",
-      "exploding_kitten-0.webp",
-      "exploding_kitten-1.webp",
+      "exploding_kitten-2.webp",
+      "exploding_kitten-3.webp",
     ]);
-    const inDeck = state.deck.filter((card) => card.type === "exploding_kitten").map((card) => artVariant(card));
+    const inDeck = state.deck.filter((card) => card.type === "exploding_kitten").map((card) => artFile(card));
     const heldOut = state.removed.filter((card) => card.type === "exploding_kitten").map((card) => artVariant(card));
-    expect(inDeck.every((variant) => variant !== null)).toBe(true);
-    expect(heldOut).toEqual(expect.arrayContaining([0, 1]));
+    expect(inDeck).toEqual(["exploding_kitten-0.webp"]);
+    expect(heldOut.sort()).toEqual([1, 2, 3]);
     const full = createGame(
       ["Ada", "Bea", "Cy", "Dee", "Eve"].map((name) => ({ id: name, name })),
       mulberry32(4),
     );
     const dealt = full.deck.filter((card) => card.type === "exploding_kitten").map((card) => artVariant(card));
-    expect(dealt.sort()).toEqual([0, 0, 1, 1]);
+    expect(dealt.sort()).toEqual([0, 1, 2, 3]);
   });
 
   it("keeps cats on the single type file and ignores unknown ids", () => {
-    const cat = cards.find((card) => card.type === "tacocat");
-    expect(artVariant(cat!)).toBeNull();
-    expect(artFile(cat!)).toBe("tacocat.webp");
+    for (const type of ["tacocat", "cattermelon", "hairy_potato_cat"] as const) {
+      const cat = cards.find((card) => card.type === type);
+      expect(artVariant(cat!)).toBeNull();
+      expect(artFile(cat!)).toBe(`${type}.webp`);
+    }
     expect(artVariant({ id: "legacy", type: "attack" })).toBeNull();
     expect(artFile({ id: "legacy", type: "attack" })).toBe("attack.webp");
     expect(artFile({ type: "skip" as CardType })).toBe("skip.webp");
