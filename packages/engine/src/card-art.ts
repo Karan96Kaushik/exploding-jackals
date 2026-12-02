@@ -3,14 +3,14 @@ import { CARD_TYPES, type CardType } from "./types.ts";
 
 /**
  * How many distinct drawings exist for a type. Copies past the end cycle.
- * Four Favors use faces 0, 1, 2, 0. Six Defuses use 0, 1, 2, 0, 1, 2,
+ * Four Favors use faces 0 through 3. Six Defuses use 0, 1, 2, 0, 1, 2,
  * including the ones dealt into opening hands and the ones put back in the deck.
  */
 export const CARD_FACE_VARIANTS: Partial<Record<CardType, number>> = {
   attack: 4,
   nope: 5,
   skip: 4,
-  favor: 3,
+  favor: 4,
   shuffle: 4,
   see_the_future: 5,
   defuse: 3,
