@@ -33,10 +33,24 @@ describe("card face variants", () => {
     expect(variants(cards.filter((card) => card.type === "skip"))).toEqual([0, 1, 2, 3]);
   });
 
-  it("gives Shuffle and See the Future their own faces and cycles two Favor faces", () => {
+  it("gives Shuffle and See the Future their own faces and cycles three Favor faces", () => {
     expect(variants(cards.filter((card) => card.type === "shuffle"))).toEqual([0, 1, 2, 3]);
     expect(variants(cards.filter((card) => card.type === "see_the_future"))).toEqual([0, 1, 2, 3, 4]);
-    expect(variants(cards.filter((card) => card.type === "favor"))).toEqual([0, 0, 1, 1]);
+    expect(variants(cards.filter((card) => card.type === "favor"))).toEqual([0, 0, 1, 2]);
+  });
+
+  it("varies Defuse faces for the opening hands and the copies put back in the deck", () => {
+    const byId = Object.fromEntries(cards.map((card) => [card.id, card]));
+    const opening = [byId["card-10"], byId["card-9"]];
+    const returned = [byId["card-5"], byId["card-6"]];
+    expect(opening.every((card) => card?.type === "defuse")).toBe(true);
+    expect(returned.every((card) => card?.type === "defuse")).toBe(true);
+    expect(opening.map((card) => artVariant(card!))).toEqual([2, 1]);
+    expect(returned.map((card) => artVariant(card!))).toEqual([0, 1]);
+    const dealtIds = state.players.flatMap((player) => player.hand.map((card) => card.id));
+    expect(dealtIds).toEqual(expect.arrayContaining(["card-10", "card-9"]));
+    expect(artFile(byId["card-10"]!)).toBe("defuse-2.webp");
+    expect(artFile(byId["card-5"]!)).toBe("defuse-0.webp");
   });
 
   it("keeps cats on the single type file and ignores unknown ids", () => {
