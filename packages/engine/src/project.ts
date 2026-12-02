@@ -51,7 +51,7 @@ function projectPhase(state: GameState): PublicPhase {
     case "favor":
       return { type: "favor", actorId: phase.actorId, targetId: phase.targetId };
     case "defuse":
-      return { type: "defuse", playerId: phase.playerId };
+      return { type: "defuse", playerId: phase.playerId, kitten: copyCard(phase.kitten) };
     case "pick_discard":
       return {
         type: "pick_discard",

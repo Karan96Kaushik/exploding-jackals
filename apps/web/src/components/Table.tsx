@@ -58,6 +58,7 @@ export function Table({
   const hand = useMemo(() => sortHand(game?.private.hand ?? []), [game?.private.hand]);
   const [leaving, setLeaving] = useState<Card[]>([]);
   const handSeen = useRef(hand);
+  const kittenSeen = useRef<string | undefined>(undefined);
   useEffect(() => {
     const gone = handSeen.current.filter((card) => !hand.some((item) => item.id === card.id));
     handSeen.current = hand;
@@ -99,6 +100,9 @@ export function Table({
   const host = view.you.id === view.room.hostId;
   const topDiscard = pub.discard.at(-1);
   const peek = game.private.peek;
+  const liveKittenId = pub.phase.type === "defuse" ? pub.phase.kitten.id : topDiscard?.type === "exploding_kitten" ? topDiscard.id : undefined;
+  if (liveKittenId) kittenSeen.current = liveKittenId;
+  const kittenFaceId = liveKittenId ?? kittenSeen.current;
 
   function toggle(id: string) {
     setSelected((currentIds) => (currentIds.includes(id) ? currentIds.filter((cardId) => cardId !== id) : [...currentIds, id]));
@@ -183,7 +187,7 @@ export function Table({
             />
           </div>
           <div className="table-piles">
-            {motion.kitten ? <KittenDrama mode={motion.kitten} /> : null}
+            {motion.kitten ? <KittenDrama mode={motion.kitten} cardId={kittenFaceId} /> : null}
             <DrawPile
               count={pub.deckCount}
               disabled={!yourTurn || pub.phase.type !== "play" || busy}
@@ -373,10 +377,10 @@ export function Table({
   );
 }
 
-function KittenDrama({ mode }: { mode: "heat" | "cool" | "boom" }) {
+function KittenDrama({ mode, cardId }: { mode: "heat" | "cool" | "boom"; cardId?: string }) {
   return (
     <div className={`kitten-drama kitten-${mode}`} aria-hidden="true">
-      <CardFace type="exploding_kitten" />
+      <CardFace id={cardId} type="exploding_kitten" />
       {mode === "boom" ? <span className="kitten-pow">POW</span> : null}
       {mode === "heat" ? <span className="kitten-heat-label">Hot</span> : null}
     </div>

@@ -153,7 +153,7 @@ export type PublicPhase =
       summary: string;
     }
   | { type: "favor"; actorId: string; targetId: string }
-  | { type: "defuse"; playerId: string }
+  | { type: "defuse"; playerId: string; kitten: { id: string; type: CardType } }
   | { type: "pick_discard"; playerId: string; played: Card[] }
   | { type: "game_over"; winnerId: string };
 

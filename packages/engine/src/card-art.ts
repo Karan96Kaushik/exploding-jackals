@@ -3,8 +3,9 @@ import { CARD_TYPES, type CardType } from "./types.ts";
 
 /**
  * How many distinct drawings exist for a type. Copies past the end cycle.
- * Four Favors use faces 0 through 3. Six Defuses use 0, 1, 2, 0, 1, 2,
+ * Four Favors use faces 0 through 3. Six Defuses use faces 0 through 5,
  * including the ones dealt into opening hands and the ones put back in the deck.
+ * Four Exploding Kittens alternate faces 0 and 1, including the copies left out of a short game.
  */
 export const CARD_FACE_VARIANTS: Partial<Record<CardType, number>> = {
   attack: 4,
@@ -13,7 +14,8 @@ export const CARD_FACE_VARIANTS: Partial<Record<CardType, number>> = {
   favor: 4,
   shuffle: 4,
   see_the_future: 5,
-  defuse: 3,
+  defuse: 6,
+  exploding_kitten: 2,
 };
 
 /** Same serial blocks createGame uses: kittens, defuses, then the rest of CARD_TYPES. */

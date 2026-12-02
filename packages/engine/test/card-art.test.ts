@@ -46,12 +46,34 @@ describe("card face variants", () => {
     const returned = [byId["card-5"], byId["card-6"]];
     expect(opening.every((card) => card?.type === "defuse")).toBe(true);
     expect(returned.every((card) => card?.type === "defuse")).toBe(true);
-    expect(opening.map((card) => artVariant(card!))).toEqual([2, 1]);
+    expect(opening.map((card) => artVariant(card!))).toEqual([5, 4]);
     expect(returned.map((card) => artVariant(card!))).toEqual([0, 1]);
     const dealtIds = state.players.flatMap((player) => player.hand.map((card) => card.id));
     expect(dealtIds).toEqual(expect.arrayContaining(["card-10", "card-9"]));
-    expect(artFile(byId["card-10"]!)).toBe("defuse-2.webp");
+    expect(artFile(byId["card-10"]!)).toBe("defuse-5.webp");
     expect(artFile(byId["card-5"]!)).toBe("defuse-0.webp");
+  });
+
+  it("alternates Exploding Kitten faces for kittens in the deck and the ones held out", () => {
+    const kittens = cards
+      .filter((card) => card.type === "exploding_kitten")
+      .sort((a, b) => Number(a.id.slice(5)) - Number(b.id.slice(5)));
+    expect(kittens.map((card) => artFile(card))).toEqual([
+      "exploding_kitten-0.webp",
+      "exploding_kitten-1.webp",
+      "exploding_kitten-0.webp",
+      "exploding_kitten-1.webp",
+    ]);
+    const inDeck = state.deck.filter((card) => card.type === "exploding_kitten").map((card) => artVariant(card));
+    const heldOut = state.removed.filter((card) => card.type === "exploding_kitten").map((card) => artVariant(card));
+    expect(inDeck.every((variant) => variant !== null)).toBe(true);
+    expect(heldOut).toEqual(expect.arrayContaining([0, 1]));
+    const full = createGame(
+      ["Ada", "Bea", "Cy", "Dee", "Eve"].map((name) => ({ id: name, name })),
+      mulberry32(4),
+    );
+    const dealt = full.deck.filter((card) => card.type === "exploding_kitten").map((card) => artVariant(card));
+    expect(dealt.sort()).toEqual([0, 0, 1, 1]);
   });
 
   it("keeps cats on the single type file and ignores unknown ids", () => {
