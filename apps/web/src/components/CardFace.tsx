@@ -10,10 +10,6 @@ export function CardFace({
   disabled = false,
   motion,
   onClick,
-  onPointerDown,
-  onPointerMove,
-  onPointerUp,
-  onPointerCancel,
 }: {
   id?: string;
   type: CardType;
@@ -22,10 +18,6 @@ export function CardFace({
   disabled?: boolean;
   motion?: string;
   onClick?: () => void;
-  onPointerDown?: (event: React.PointerEvent<HTMLButtonElement>) => void;
-  onPointerMove?: (event: React.PointerEvent<HTMLButtonElement>) => void;
-  onPointerUp?: (event: React.PointerEvent<HTMLButtonElement>) => void;
-  onPointerCancel?: (event: React.PointerEvent<HTMLButtonElement>) => void;
 }) {
   const info = CARD_INFO[type];
   const key = `${id ?? ""}:${type}`;
@@ -65,10 +57,6 @@ export function CardFace({
       aria-label={cardName(type)}
       disabled={disabled}
       onClick={onClick}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
     >
       {body}
     </button>

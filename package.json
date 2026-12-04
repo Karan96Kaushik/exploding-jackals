@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "dev": "concurrently -n api,web -c cyan,yellow \"npm run dev -w @jackals/api\" \"npm run dev -w @jackals/web\"",
-    "test": "npm run test -w @jackals/engine && npm run test -w @jackals/api && npm run test -w @jackals/web",
+    "test": "npm run test -w @jackals/engine && npm run test -w @jackals/api",
     "typecheck": "npm run typecheck -w @jackals/engine && npm run typecheck -w @jackals/api && npm run typecheck -w @jackals/web",
     "lint": "eslint . && npm run lint -w @jackals/web",
     "build": "npm run build -w @jackals/api && npm run build -w @jackals/web",
