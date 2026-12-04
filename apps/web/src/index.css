@@ -246,8 +246,27 @@ button,
 }
 
 .seat-chip {
+  position: relative;
   min-width: 10rem;
+  min-height: 4.4rem;
   flex: 0 0 auto;
+}
+
+.seat-chip.is-aim {
+  outline: 3px solid var(--color-tawny);
+  outline-offset: 3px;
+}
+
+.seat-chip.is-aim::before {
+  content: "";
+  position: absolute;
+  inset: -0.85rem;
+}
+
+.seat-chip.is-hot {
+  outline: 4px solid var(--color-rust);
+  outline-offset: 4px;
+  background: var(--color-sand);
 }
 
 .table-felt {
@@ -351,6 +370,39 @@ button,
 
 .fan-slot {
   display: contents;
+}
+
+.fan-slot.is-pair .play-card {
+  outline: 4px solid var(--color-leaf);
+  outline-offset: 3px;
+}
+
+.defuse-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 1.35rem;
+  margin-top: 0.75rem;
+  border: 3px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-sand);
+}
+
+.defuse-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 3px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-rust);
+}
+
+.defuse-range::-moz-range-thumb {
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 3px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-rust);
 }
 
 .card-zoom {
@@ -772,6 +824,106 @@ button,
 
   .table-piles .play-card.full-face img {
     object-fit: contain;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 701px), (min-width: 701px) and (max-width: 1366px) {
+  .table-screen {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .table-body {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "seats"
+      "felt"
+      "react"
+      "log"
+      "hand";
+    align-content: stretch;
+  }
+
+  .table-seats {
+    grid-area: seats;
+    flex-direction: row;
+    justify-content: center;
+    overflow-x: auto;
+  }
+
+  .seat-chip {
+    width: auto;
+    flex: 1 1 9rem;
+    max-width: 18rem;
+    min-width: 8.5rem;
+    min-height: 4.8rem;
+    padding: 0.75rem 0.95rem;
+  }
+
+  .table-felt {
+    grid-area: felt;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  .table-piles {
+    justify-content: center;
+  }
+
+  .reaction-dock {
+    grid-area: react;
+    display: flex;
+    justify-content: center;
+  }
+
+  .table-log {
+    grid-area: log;
+    position: relative;
+    z-index: 2;
+    max-height: 3.6rem;
+    background: #fffaf1;
+  }
+
+  .table-hand {
+    grid-area: hand;
+    position: static;
+    bottom: auto;
+    z-index: 1;
+    display: flex;
+    overflow: visible;
+    flex-direction: column;
+  }
+
+  .hand-toolbar {
+    order: 2;
+  }
+
+  .hand-row {
+    order: 1;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
+    overflow-x: auto;
+    margin-top: 1.75rem;
+    padding: 0.2rem 1.4rem 0.2rem;
+  }
+
+  .fan-slot {
+    display: block;
+    flex: 0 0 auto;
+    margin-inline: calc(var(--fan-overlap) * -0.35);
+    transform: rotate(calc(var(--fan) * 2.2));
+    transform-origin: center 130%;
+  }
+
+  .fan-slot.is-up {
+    z-index: 8;
+    transform: rotate(calc(var(--fan) * 2.2)) translateY(-0.85rem);
   }
 }
 
