@@ -7,9 +7,11 @@ import {
   type CardType,
 } from "@jackals/engine";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ClientAction } from "@/lib/api.ts";
 import type { PlayerView } from "@/lib/types.ts";
 import { useCardMotion, type CardTransfer } from "@/lib/card-motion.ts";
+import { buzz, canDropToPlay, DRAW_PULL_PX, gestureFromMove, LONG_PRESS_MS } from "@/lib/touch-gestures.ts";
 import { AboutDialog } from "./AboutDialog.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { Logo } from "./Logo.tsx";
@@ -53,6 +55,13 @@ export function Table({
   const [defuseId, setDefuseId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [zoomCard, setZoomCard] = useState<Card | null>(null);
+  const [drag, setDrag] = useState<CardDrag | null>(null);
+  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 700px)").matches);
+  const suppressClick = useRef(false);
+  const press = useRef<CardPress | null>(null);
+  const longTimer = useRef<number | null>(null);
+  const snapTimer = useRef<number | null>(null);
 
   const motion = useCardMotion(view);
   const hand = useMemo(() => sortHand(game?.private.hand ?? []), [game?.private.hand]);
@@ -92,6 +101,20 @@ export function Table({
     return () => window.clearTimeout(id);
   }, [deadline, onAct, view.serverNow]);
 
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 700px)");
+    const apply = () => setNarrow(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => () => {
+    if (longTimer.current !== null) window.clearTimeout(longTimer.current);
+    if (snapTimer.current !== null) window.clearTimeout(snapTimer.current);
+    press.current?.detach?.();
+  }, []);
+
   if (!game) return null;
   const pub = game.public;
   const you = pub.players.find((player) => player.id === view.you.id);
@@ -107,6 +130,128 @@ export function Table({
   function toggle(id: string) {
     setSelected((currentIds) => (currentIds.includes(id) ? currentIds.filter((cardId) => cardId !== id) : [...currentIds, id]));
     setTargetId(null);
+  }
+
+  function clearLongPress() {
+    if (longTimer.current !== null) {
+      window.clearTimeout(longTimer.current);
+      longTimer.current = null;
+    }
+  }
+
+  function overPlayZone(x: number, y: number): boolean {
+    const hit = document.elementFromPoint(x, y);
+    return Boolean(hit?.closest("[data-drop='play']"));
+  }
+
+  function onCardPointerDown(event: React.PointerEvent<HTMLButtonElement>, card: Card) {
+    if (event.button !== 0 || busy) return;
+    if (pub.phase.type === "favor" && pub.phase.targetId === view.you.id) return;
+    if (!(pub.phase.type === "play" && yourTurn)) return;
+    clearLongPress();
+    const element = event.currentTarget;
+    press.current = { pointerId: event.pointerId, card, x: event.clientX, y: event.clientY, dragged: false, zoomed: false, overPlay: false, element };
+    longTimer.current = window.setTimeout(() => {
+      const active = press.current;
+      if (!active || active.dragged) return;
+      active.zoomed = true;
+      suppressClick.current = true;
+      setZoomCard(active.card);
+      buzz();
+    }, LONG_PRESS_MS);
+    const move = (native: PointerEvent) => trackCardPointer(native, element);
+    const up = (native: PointerEvent) => finishCardPointer(native, element);
+    const cancel = (native: PointerEvent) => cancelCardPointer(native);
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", cancel);
+    press.current.detach = () => {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", cancel);
+    };
+  }
+
+  function trackCardPointer(event: PointerEvent, element: HTMLButtonElement) {
+    const active = press.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    const dx = event.clientX - active.x;
+    const dy = event.clientY - active.y;
+    const intent = gestureFromMove(dx, dy);
+    if (intent === "scroll") {
+      clearLongPress();
+      active.dragged = true;
+      suppressClick.current = true;
+      setDrag(null);
+      active.detach?.();
+      press.current = null;
+      return;
+    }
+    if (intent !== "drag") return;
+    clearLongPress();
+    if (!active.dragged) {
+      active.dragged = true;
+      suppressClick.current = true;
+      try {
+        element.setPointerCapture(event.pointerId);
+      } catch {
+        // The pointer can already be outside the card. Document listeners keep the drag.
+      }
+      buzz();
+    }
+    active.overPlay = canDropToPlay(active.card.type) && overPlayZone(event.clientX, event.clientY);
+    setDrag({ card: active.card, x: event.clientX, y: event.clientY, overPlay: active.overPlay });
+  }
+
+  function finishCardPointer(event: PointerEvent, element: HTMLButtonElement) {
+    const active = press.current;
+    active?.detach?.();
+    if (!active || active.pointerId !== event.pointerId) return;
+    clearLongPress();
+    press.current = null;
+    if (active.dragged && active.overPlay) {
+      onAct({ type: "play", cardIds: [active.card.id] });
+      setSelected((current) => current.filter((id) => id !== active.card.id));
+      setDrag(null);
+      return;
+    }
+    if (active.dragged) {
+      const origin = element.getBoundingClientRect();
+      const back = { x: origin.left + origin.width / 2, y: origin.top + origin.height / 2 };
+      setDrag({ card: active.card, x: event.clientX, y: event.clientY, overPlay: false, snapping: true });
+      if (snapTimer.current !== null) window.clearTimeout(snapTimer.current);
+      requestAnimationFrame(() => {
+        setDrag({ card: active.card, ...back, overPlay: false, snapping: true });
+      });
+      snapTimer.current = window.setTimeout(() => {
+        snapTimer.current = null;
+        setDrag((current) => (current?.snapping ? null : current));
+      }, 220);
+      return;
+    }
+    setDrag(null);
+  }
+
+  function cancelCardPointer(event: PointerEvent) {
+    const active = press.current;
+    active?.detach?.();
+    if (!active || active.pointerId !== event.pointerId) return;
+    clearLongPress();
+    suppressClick.current = true;
+    press.current = null;
+    setDrag(null);
+  }
+
+  function onCardClick(card: Card) {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    if (pub.phase.type === "favor" && pub.phase.targetId === view.you.id) {
+      onAct({ type: "give", cardId: card.id });
+      return;
+    }
+    toggle(card.id);
   }
 
   function play(namedCard?: CardType) {
@@ -130,7 +275,7 @@ export function Table({
   const showCode = view.room.id !== "computer" && view.room.code.length > 0;
 
   return (
-    <div className="table-screen">
+    <div className={`table-screen${narrow && pub.phase.type === "nope" && you?.alive ? " has-reaction" : ""}`}>
       <header className="table-header">
         <span className="table-logo">
           <Logo compact />
@@ -178,14 +323,19 @@ export function Table({
 
         <section className="table-cloth table-felt">
           <div className="table-prompt">
-            <Prompt
-              view={view}
-              nopeLeft={nopeLeft}
-              yourTurn={Boolean(yourTurn)}
-              currentName={current?.name ?? "Someone"}
-              slam={motion.nope}
-            />
+            <Prompt view={view} yourTurn={Boolean(yourTurn)} currentName={current?.name ?? "Someone"} slam={motion.nope} />
           </div>
+          {pub.phase.type === "nope" && you?.alive ? (
+            <ReactionBar
+              narrow={narrow}
+              seconds={Math.ceil(nopeLeft / 1000)}
+              nopeCardId={nopeCard?.id ?? null}
+              passed={youPassed}
+              busy={busy}
+              onNope={(cardId) => onAct({ type: "nope", cardId })}
+              onPass={() => onAct({ type: "pass_nope" })}
+            />
+          ) : null}
           <div className="table-piles">
             {motion.kitten ? <KittenDrama mode={motion.kitten} cardId={kittenFaceId} /> : null}
             <DrawPile
@@ -194,13 +344,15 @@ export function Table({
               shuffling={motion.shuffle}
               onClick={() => onAct({ type: "draw" })}
             />
-            {topDiscard ? (
-              <button type="button" onClick={() => setDiscardOpen(true)} aria-label="Open the discard pile">
-                <CardFace id={topDiscard.id} type={topDiscard.type} motion={pop(topDiscard.id)} />
-              </button>
-            ) : (
-              <div className="discard-slot">Discard</div>
-            )}
+            <div className={`discard-drop${drag?.overPlay ? " is-hot" : ""}`} data-drop="play">
+              {topDiscard ? (
+                <button type="button" onClick={() => setDiscardOpen(true)} aria-label="Open the discard pile">
+                  <CardFace id={topDiscard.id} type={topDiscard.type} motion={pop(topDiscard.id)} />
+                </button>
+              ) : (
+                <div className="discard-slot">Discard</div>
+              )}
+            </div>
           </div>
           {pub.phase.type === "nope" ? (
             <div className="table-nope-cards">
@@ -286,16 +438,6 @@ export function Table({
                   Draw
                 </Button>
               ) : null}
-              {pub.phase.type === "nope" && you?.alive && nopeCard ? (
-                <Button type="button" variant="nope" size="lg" disabled={busy} onClick={() => onAct({ type: "nope", cardId: nopeCard.id })}>
-                  Nope
-                </Button>
-              ) : null}
-              {pub.phase.type === "nope" && you?.alive && !youPassed ? (
-                <Button type="button" variant="sand" disabled={busy} onClick={() => onAct({ type: "pass_nope" })}>
-                  End wait
-                </Button>
-              ) : null}
               {pub.phase.type === "game_over" && host ? (
                 <>
                   <Button type="button" disabled={busy} onClick={onRematch}>
@@ -309,19 +451,6 @@ export function Table({
               {pub.phase.type === "game_over" && !host ? <p className="self-center text-sm font-bold">Waiting for the host.</p> : null}
             </div>
           </div>
-          {selectedCards.length > 0 ? (
-            <div className="card-zoom" role="region" aria-label="Selected cards">
-              {selectedCards.map((card) => (
-                <figure key={card.id} className="card-zoom-card">
-                  <CardFace id={card.id} type={card.type} />
-                  <figcaption>
-                    <strong>{cardName(card.type)}</strong>
-                    <span>{CARD_INFO[card.type].hint}</span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          ) : null}
           <div className="hand-row">
             {hand.length === 0 && leaving.length === 0 ? <p className="text-sm text-ink/60">No cards in hand.</p> : null}
             {hand.map((card, index) => (
@@ -342,13 +471,8 @@ export function Table({
                       (pub.phase.type === "favor" && pub.phase.targetId === view.you.id)
                     )
                   }
-                  onClick={() => {
-                    if (pub.phase.type === "favor" && pub.phase.targetId === view.you.id) {
-                      onAct({ type: "give", cardId: card.id });
-                      return;
-                    }
-                    toggle(card.id);
-                  }}
+                  onPointerDown={(event) => onCardPointerDown(event, card)}
+                  onClick={() => onCardClick(card)}
                 />
               </span>
             ))}
@@ -360,6 +484,24 @@ export function Table({
           </div>
         </section>
       </div>
+
+      {zoomCard ? (
+        <div className="card-zoom" role="dialog" aria-label={`${cardName(zoomCard.type)} up close`}>
+          <button type="button" className="zoom-dismiss" aria-label="Close the close-up" onClick={() => setZoomCard(null)} />
+          <figure className="card-zoom-card">
+            <CardFace id={zoomCard.id} type={zoomCard.type} />
+            <figcaption>
+              <strong>{cardName(zoomCard.type)}</strong>
+              <span>{CARD_INFO[zoomCard.type].hint}</span>
+            </figcaption>
+          </figure>
+        </div>
+      ) : null}
+      {drag ? (
+        <div className={`drag-float${drag.snapping ? " is-snapping" : ""}`} style={{ left: drag.x, top: drag.y }}>
+          <CardFace id={drag.card.id} type={drag.card.type} />
+        </div>
+      ) : null}
 
       {motion.transfer ? <CardFlight transfer={motion.transfer} /> : null}
 
@@ -418,16 +560,59 @@ function DrawPile({
   onClick: () => void;
 }) {
   const [art, setArt] = useState(true);
+  const pullRef = useRef(0);
+  const startY = useRef<number | null>(null);
+  const skipClick = useRef(false);
+  function place(element: HTMLButtonElement, distance: number) {
+    element.style.transform = distance > 0 ? `translateY(${distance}px)` : "";
+  }
   return (
     <button
       type="button"
       data-pile="draw"
       className={`card-back${shuffling ? " pile-riffle" : ""}`}
       disabled={disabled}
-      onClick={onClick}
       aria-label={`Draw pile, ${count} cards`}
+      onPointerDown={(event) => {
+        if (event.button !== 0 || disabled) return;
+        startY.current = event.clientY;
+        pullRef.current = 0;
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // The pull still follows the pointer while it stays on the deck.
+        }
+      }}
+      onPointerMove={(event) => {
+        if (startY.current === null) return;
+        const next = Math.max(0, Math.min(56, event.clientY - startY.current));
+        pullRef.current = next;
+        place(event.currentTarget, next);
+      }}
+      onPointerUp={(event) => {
+        if (pullRef.current >= DRAW_PULL_PX) {
+          skipClick.current = true;
+          buzz();
+          onClick();
+        }
+        startY.current = null;
+        pullRef.current = 0;
+        place(event.currentTarget, 0);
+      }}
+      onPointerCancel={(event) => {
+        startY.current = null;
+        pullRef.current = 0;
+        place(event.currentTarget, 0);
+      }}
+      onClick={() => {
+        if (skipClick.current) {
+          skipClick.current = false;
+          return;
+        }
+        onClick();
+      }}
     >
-      {art ? <img src="/cards/full/back.webp" alt="" onError={() => setArt(false)} /> : null}
+      {art ? <img src="/cards/full/back.webp" alt="" draggable={false} onError={() => setArt(false)} /> : null}
       <span className="card-back-count display text-center text-sm leading-tight">
         {count}
         <br />
@@ -437,15 +622,69 @@ function DrawPile({
   );
 }
 
+function ReactionBar({
+  narrow,
+  seconds,
+  nopeCardId,
+  passed,
+  busy,
+  onNope,
+  onPass,
+}: {
+  narrow: boolean;
+  seconds: number;
+  nopeCardId: string | null;
+  passed: boolean;
+  busy: boolean;
+  onNope: (cardId: string) => void;
+  onPass: () => void;
+}) {
+  const bar = (
+    <div className="reaction-bar">
+      <p className="reaction-time">{seconds}s to answer</p>
+      {nopeCardId ? (
+        <Button type="button" variant="nope" size="lg" disabled={busy} onClick={() => onNope(nopeCardId)}>
+          Nope
+        </Button>
+      ) : null}
+      {passed ? <p className="text-sm font-bold">You passed. Waiting on the others.</p> : (
+        <Button type="button" variant="sand" disabled={busy} onClick={onPass}>
+          End wait
+        </Button>
+      )}
+    </div>
+  );
+  if (narrow) return createPortal(bar, document.body);
+  return bar;
+}
+
+interface CardPress {
+  pointerId: number;
+  card: Card;
+  x: number;
+  y: number;
+  dragged: boolean;
+  zoomed: boolean;
+  overPlay: boolean;
+  element: HTMLButtonElement;
+  detach?: () => void;
+}
+
+interface CardDrag {
+  card: Card;
+  x: number;
+  y: number;
+  overPlay: boolean;
+  snapping?: boolean;
+}
+
 function Prompt({
   view,
-  nopeLeft,
   yourTurn,
   currentName,
   slam,
 }: {
   view: PlayerView;
-  nopeLeft: number;
   yourTurn: boolean;
   currentName: string;
   slam: boolean;
@@ -467,7 +706,6 @@ function Prompt({
       <div className="text-center">
         <p className={`nope-stamp stamp display inline-block -rotate-6 rounded-xl border-[3px] border-ink bg-kitten px-3 py-1${slam ? " nope-slam" : ""}`}>Nope?</p>
         <p className="mt-2 font-bold">{phase.summary}</p>
-        <p className="text-sm font-extrabold">{Math.ceil(nopeLeft / 1000)}s to answer</p>
         {phase.passedIds.includes(view.you.id) ? <p className="text-sm font-bold">You passed. Waiting on the others.</p> : null}
       </div>
     );
