@@ -3,7 +3,6 @@ import {
   CARD_TYPES,
   cardName,
   describeSelection,
-  isCat,
   type Card,
   type CardType,
 } from "@jackals/engine";
@@ -12,7 +11,7 @@ import { createPortal } from "react-dom";
 import type { ClientAction } from "@/lib/api.ts";
 import type { PlayerView } from "@/lib/types.ts";
 import { useCardMotion, type CardTransfer } from "@/lib/card-motion.ts";
-import { buzz, DRAW_PULL_PX, gestureFromMove, LONG_PRESS_MS, resolveDrop, TABLET_MEDIA, type DropSpot } from "@/lib/touch-gestures.ts";
+import { buzz, canDropToPlay, DRAW_PULL_PX, gestureFromMove, LONG_PRESS_MS } from "@/lib/touch-gestures.ts";
 import { AboutDialog } from "./AboutDialog.tsx";
 import { CardFace } from "./CardFace.tsx";
 import { Logo } from "./Logo.tsx";
@@ -59,7 +58,6 @@ export function Table({
   const [zoomCard, setZoomCard] = useState<Card | null>(null);
   const [drag, setDrag] = useState<CardDrag | null>(null);
   const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 700px)").matches);
-  const [tablet, setTablet] = useState(() => window.matchMedia(TABLET_MEDIA).matches);
   const suppressClick = useRef(false);
   const press = useRef<CardPress | null>(null);
   const longTimer = useRef<number | null>(null);
@@ -111,14 +109,6 @@ export function Table({
     return () => media.removeEventListener("change", apply);
   }, []);
 
-  useEffect(() => {
-    const media = window.matchMedia(TABLET_MEDIA);
-    const apply = () => setTablet(media.matches);
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, []);
-
   useEffect(() => () => {
     if (longTimer.current !== null) window.clearTimeout(longTimer.current);
     if (snapTimer.current !== null) window.clearTimeout(snapTimer.current);
@@ -149,22 +139,9 @@ export function Table({
     }
   }
 
-  function dropUnder(x: number, y: number, card: Card): DropSpot {
+  function overPlayZone(x: number, y: number): boolean {
     const hit = document.elementFromPoint(x, y);
-    if (hit?.closest("[data-drop='play']")) return { kind: "play" };
-    const seat = hit?.closest("[data-seat]");
-    const seatId = seat instanceof HTMLElement ? seat.dataset.seat : undefined;
-    if (seatId) {
-      const player = pub.players.find((item) => item.id === seatId);
-      if (player?.alive && player.id !== view.you.id) return { kind: "seat", playerId: player.id };
-    }
-    const cardEl = hit?.closest("[data-card]");
-    const cardId = cardEl instanceof HTMLElement ? cardEl.dataset.card : undefined;
-    if (cardId && cardId !== card.id) {
-      const other = hand.find((item) => item.id === cardId);
-      if (other) return { kind: "card", cardId: other.id, sameCat: isCat(card.type) && other.type === card.type };
-    }
-    return null;
+    return Boolean(hit?.closest("[data-drop='play']"));
   }
 
   function onCardPointerDown(event: React.PointerEvent<HTMLButtonElement>, card: Card) {
@@ -173,7 +150,7 @@ export function Table({
     if (!(pub.phase.type === "play" && yourTurn)) return;
     clearLongPress();
     const element = event.currentTarget;
-    press.current = { pointerId: event.pointerId, card, x: event.clientX, y: event.clientY, dragged: false, zoomed: false, overPlay: false, overSeat: null, overCard: null, element };
+    press.current = { pointerId: event.pointerId, card, x: event.clientX, y: event.clientY, dragged: false, zoomed: false, overPlay: false, element };
     longTimer.current = window.setTimeout(() => {
       const active = press.current;
       if (!active || active.dragged) return;
@@ -200,18 +177,19 @@ export function Table({
     if (!active || active.pointerId !== event.pointerId) return;
     const dx = event.clientX - active.x;
     const dy = event.clientY - active.y;
-    if (!active.dragged) {
-      const intent = gestureFromMove(dx, dy);
-      if (intent === "scroll") {
-        clearLongPress();
-        suppressClick.current = true;
-        setDrag(null);
-        active.detach?.();
-        press.current = null;
-        return;
-      }
-      if (intent !== "drag") return;
+    const intent = gestureFromMove(dx, dy);
+    if (intent === "scroll") {
       clearLongPress();
+      active.dragged = true;
+      suppressClick.current = true;
+      setDrag(null);
+      active.detach?.();
+      press.current = null;
+      return;
+    }
+    if (intent !== "drag") return;
+    clearLongPress();
+    if (!active.dragged) {
       active.dragged = true;
       suppressClick.current = true;
       try {
@@ -221,12 +199,8 @@ export function Table({
       }
       buzz();
     }
-    const spot = dropUnder(event.clientX, event.clientY, active.card);
-    const action = resolveDrop(active.card.type, spot);
-    active.overPlay = action === "play";
-    active.overSeat = action === "seat" && spot?.kind === "seat" ? spot.playerId : null;
-    active.overCard = action === "pair" && spot?.kind === "card" ? spot.cardId : null;
-    setDrag({ card: active.card, x: event.clientX, y: event.clientY, overPlay: active.overPlay, overSeat: active.overSeat, overCard: active.overCard });
+    active.overPlay = canDropToPlay(active.card.type) && overPlayZone(event.clientX, event.clientY);
+    setDrag({ card: active.card, x: event.clientX, y: event.clientY, overPlay: active.overPlay });
   }
 
   function finishCardPointer(event: PointerEvent, element: HTMLButtonElement) {
@@ -241,27 +215,13 @@ export function Table({
       setDrag(null);
       return;
     }
-    if (active.dragged && active.overSeat) {
-      onAct({ type: "play", cardIds: [active.card.id], targetId: active.overSeat });
-      setSelected((current) => current.filter((id) => id !== active.card.id));
-      setTargetId(null);
-      setDrag(null);
-      return;
-    }
-    if (active.dragged && active.overCard) {
-      setSelected([active.card.id, active.overCard]);
-      setTargetId(null);
-      buzz();
-      setDrag(null);
-      return;
-    }
     if (active.dragged) {
       const origin = element.getBoundingClientRect();
       const back = { x: origin.left + origin.width / 2, y: origin.top + origin.height / 2 };
-      setDrag({ card: active.card, x: event.clientX, y: event.clientY, overPlay: false, overSeat: null, overCard: null, snapping: true });
+      setDrag({ card: active.card, x: event.clientX, y: event.clientY, overPlay: false, snapping: true });
       if (snapTimer.current !== null) window.clearTimeout(snapTimer.current);
       requestAnimationFrame(() => {
-        setDrag({ card: active.card, ...back, overPlay: false, overSeat: null, overCard: null, snapping: true });
+        setDrag({ card: active.card, ...back, overPlay: false, snapping: true });
       });
       snapTimer.current = window.setTimeout(() => {
         snapTimer.current = null;
@@ -333,7 +293,7 @@ export function Table({
             <div
               key={player.id}
               data-seat={player.id}
-              className={`seat-chip rounded-2xl border-[3px] border-ink px-3 py-2 ${player.id === pub.currentPlayerId && player.alive ? "bg-sand" : "bg-white/70"} ${player.alive ? "" : "opacity-50"} ${drag?.card.type === "favor" && player.alive && player.id !== view.you.id ? "is-aim" : ""} ${drag?.overSeat === player.id ? "is-hot" : ""} ${motion.punchId === player.id ? "seat-hit" : ""} ${motion.whooshId === player.id ? "seat-whoosh" : ""} ${motion.transfer?.fromName === player.name ? "seat-give" : ""} ${motion.transfer?.toName === player.name ? "seat-take" : ""}`}
+              className={`seat-chip rounded-2xl border-[3px] border-ink px-3 py-2 ${player.id === pub.currentPlayerId && player.alive ? "bg-sand" : "bg-white/70"} ${player.alive ? "" : "opacity-50"} ${motion.punchId === player.id ? "seat-hit" : ""} ${motion.whooshId === player.id ? "seat-whoosh" : ""} ${motion.transfer?.fromName === player.name ? "seat-give" : ""} ${motion.transfer?.toName === player.name ? "seat-take" : ""}`}
             >
               <div className="flex items-center gap-2">
                 <span
@@ -365,7 +325,7 @@ export function Table({
           <div className="table-prompt">
             <Prompt view={view} yourTurn={Boolean(yourTurn)} currentName={current?.name ?? "Someone"} slam={motion.nope} />
           </div>
-          {!tablet && pub.phase.type === "nope" && you?.alive ? (
+          {pub.phase.type === "nope" && you?.alive ? (
             <ReactionBar
               narrow={narrow}
               seconds={Math.ceil(nopeLeft / 1000)}
@@ -441,20 +401,6 @@ export function Table({
           ) : null}
         </section>
 
-        {tablet && pub.phase.type === "nope" && you?.alive ? (
-          <div className="reaction-dock">
-            <ReactionBar
-              narrow={false}
-              seconds={Math.ceil(nopeLeft / 1000)}
-              nopeCardId={nopeCard?.id ?? null}
-              passed={youPassed}
-              busy={busy}
-              onNope={(cardId) => onAct({ type: "nope", cardId })}
-              onPass={() => onAct({ type: "pass_nope" })}
-            />
-          </div>
-        ) : null}
-
         <aside className="table-log">
           <h2>Table talk</h2>
           <Log entries={pub.log} />
@@ -510,7 +456,7 @@ export function Table({
             {hand.map((card, index) => (
               <span
                 key={card.id}
-                className={`fan-slot${pop(card.id) ? " is-new" : ""}${selected.includes(card.id) ? " is-up" : ""}${drag?.overCard === card.id ? " is-pair" : ""}`}
+                className={`fan-slot${pop(card.id) ? " is-new" : ""}${selected.includes(card.id) ? " is-up" : ""}`}
                 style={fanStyle(index, hand.length)}
               >
                 <CardFace
@@ -720,8 +666,6 @@ interface CardPress {
   dragged: boolean;
   zoomed: boolean;
   overPlay: boolean;
-  overSeat: string | null;
-  overCard: string | null;
   element: HTMLButtonElement;
   detach?: () => void;
 }
@@ -731,8 +675,6 @@ interface CardDrag {
   x: number;
   y: number;
   overPlay: boolean;
-  overSeat: string | null;
-  overCard: string | null;
   snapping?: boolean;
 }
 
@@ -828,7 +770,7 @@ function DefusePanel({
     <div className="w-full max-w-md rounded-2xl bg-white/80 p-3 text-center">
       <p className="text-sm font-bold">{spot}</p>
       <input
-        className="defuse-range"
+        className="mt-2 w-full accent-rust"
         type="range"
         min={0}
         max={deckCount}
